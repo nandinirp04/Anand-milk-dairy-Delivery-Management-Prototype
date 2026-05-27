@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { LogOut, Menu, Milk, X } from "lucide-react";
+import { LogOut, User, X } from "lucide-react";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useAuthStore } from "@/app/store/useAuthStore";
+import { useDriverStore } from "@/app/store/useDriverStore";
 import { cn } from "@/src/lib/cn";
 
 type NavItem = {
@@ -24,41 +27,56 @@ export function MobileSidebar({
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const driverId = useAuthStore((state) => state.driverId);
+  const drivers = useDriverStore((state) => state.drivers);
+  const driver = drivers.find((item) => item.driverId === driverId);
+  const isAdmin = pathname.startsWith("/admin");
+  const profileTitle = isAdmin ? "Admin Profile" : "Driver Profile";
+  const profileName = isAdmin ? "Admin" : driver?.name ?? "Driver";
+  const profileMeta = isAdmin ? "Anand Milk Dairy" : driver?.phone ?? driver?.driverId ?? "Driver Panel";
+  const orderedItems = [...items].sort((a, b) => {
+    if (a.label === "Profile") return -1;
+    if (b.label === "Profile") return 1;
+    return 0;
+  });
 
   return (
     <div className="lg:hidden">
       <button
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line bg-white px-3 text-sm font-bold text-dairy-ink"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-dairy-wash text-dairy-ink hover:bg-dairy-green hover:text-white"
         onClick={() => setOpen(true)}
         type="button"
       >
-        <Menu aria-hidden="true" size={18} />
-        Menu
+        <User aria-hidden="true" size={20} />
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 bg-slate-950/30">
-          <aside className="flex h-full w-80 max-w-[86vw] flex-col bg-white p-5 shadow-soft">
+          <aside className="flex h-full w-80 max-w-[86vw] flex-col bg-white p-4 shadow-soft">
             <div className="flex items-center justify-between">
-              <Link className="flex items-center gap-3" href="/">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-dairy-green text-white">
-                  <Milk aria-hidden="true" size={22} />
-                </div>
-                <p className="font-bold">{title}</p>
-              </Link>
-              <button onClick={() => setOpen(false)} type="button">
-                <X aria-hidden="true" size={22} />
+              <p className="font-black">{title}</p>
+              <button className="flex h-9 w-9 items-center justify-center rounded-full bg-dairy-wash text-dairy-muted hover:text-dairy-ink" onClick={() => setOpen(false)} type="button">
+                <X aria-hidden="true" size={20} />
               </button>
             </div>
-            <nav className="mt-8 grid flex-1 gap-2 overflow-y-auto pb-4">
-              {items.map((item) => {
+            <div className="mt-5 rounded-xl bg-dairy-wash p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-dairy-green text-white">
+                <User aria-hidden="true" size={22} />
+              </div>
+              <p className="mt-3 text-lg font-black text-dairy-ink">{profileTitle}</p>
+              <p className="mt-1 text-sm font-bold text-dairy-ink">{profileName}</p>
+              <p className="mt-1 text-xs font-semibold text-dairy-muted">{profileMeta}</p>
+            </div>
+            <nav className="mt-4 grid flex-1 gap-1.5 overflow-y-auto pb-4">
+              {orderedItems.map((item) => {
                 const isActive = activePath === item.href;
 
                 return (
                   <Link
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold",
+                      "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-black",
                       isActive
-                        ? "bg-dairy-mint text-dairy-green"
+                        ? "bg-dairy-green text-white shadow-sm"
                         : "text-dairy-muted hover:bg-dairy-wash hover:text-dairy-ink",
                     )}
                     href={item.href}
@@ -72,7 +90,7 @@ export function MobileSidebar({
               })}
             </nav>
             <button
-              className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-bold text-dairy-muted hover:bg-dairy-wash hover:text-dairy-ink"
+              className="mt-3 flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-black text-dairy-muted hover:bg-red-50 hover:text-red-600"
               onClick={() => {
                 setOpen(false);
                 onLogout();

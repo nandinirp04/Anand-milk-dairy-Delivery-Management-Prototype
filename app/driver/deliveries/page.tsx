@@ -41,6 +41,8 @@ export default function DriverDeliveriesPage() {
           const completedStops = routeStops.filter((stop) => stop.status === "Delivered" || stop.status === "Cancelled").length;
           const allStopsDone = routeStops.length > 0 && completedStops === routeStops.length;
           const routeStarted = sessions.some((session) => session.routeId === route.routeId && session.driverId === route.driverId && session.status === "Active");
+          const canStartRoute = !routeStarted;
+          const canFinishRoute = routeStarted && allStopsDone;
           return (
             <article className="panel p-5" key={route.routeId}>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -54,15 +56,23 @@ export default function DriverDeliveriesPage() {
                 <ProgressBar value={route.progress} />
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700" onClick={() => startRouteSession(route.routeId)} type="button">
+                <button
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!canStartRoute}
+                  onClick={() => {
+                    if (!canStartRoute) return;
+                    startRouteSession(route.routeId);
+                  }}
+                  type="button"
+                >
                   <Play aria-hidden="true" size={17} />
                   Start Route
                 </button>
                 <button
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dairy-line bg-white px-4 text-sm font-bold text-dairy-ink disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!allStopsDone}
+                  disabled={!canFinishRoute}
                   onClick={() => {
-                    if (!allStopsDone) return;
+                    if (!canFinishRoute) return;
                     finishRouteSession(route.routeId);
                   }}
                   type="button"
@@ -159,7 +169,15 @@ export default function DriverDeliveriesPage() {
                 <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span>Route complete.</span>
-                    <button className="min-h-10 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50" disabled={!allStopsDone} onClick={() => finishRouteSession(route.routeId)} type="button">
+                    <button
+                      className="min-h-10 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={!canFinishRoute}
+                      onClick={() => {
+                        if (!canFinishRoute) return;
+                        finishRouteSession(route.routeId);
+                      }}
+                      type="button"
+                    >
                       Finish Route
                     </button>
                   </div>
