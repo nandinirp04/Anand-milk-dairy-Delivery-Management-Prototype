@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Navigation, Phone, Play, Square, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 import { DriverShell } from "@/app/components/driver/DriverShell";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useAuthStore } from "@/app/store/useAuthStore";
@@ -13,14 +12,6 @@ import { useShopStore } from "@/app/store/useShopStore";
 import { endDutyWorkflow, startDutyWorkflow } from "@/src/application/workflows/driver-workflow";
 import { getCurrentStop, getDriverRoutes, getRouteStops } from "@/src/lib/selectors";
 import { completeDelivery, finishRouteSession, startRouteSession } from "@/src/lib/workflows/delivery-workflow";
-
-function formatToday() {
-  return new Date().toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 function statusDotClass(status: string, active: boolean) {
   if (active) return "border-blue-600 bg-blue-600 ring-2 ring-blue-100";
@@ -37,13 +28,6 @@ export default function DriverDashboardPage() {
   const routes = useRouteStore((state) => state.routes);
   const stops = useRouteStore((state) => state.stops);
   const shops = useShopStore((state) => state.shops);
-  const [today, setToday] = useState("");
-
-  useEffect(() => {
-    setToday(formatToday());
-    const timer = window.setInterval(() => setToday(formatToday()), 60 * 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const driver = drivers.find((item) => item.driverId === authDriverId) ?? drivers[0];
   const assignedRoutes = driver ? getDriverRoutes(routes, driver.driverId) : [];
@@ -66,12 +50,8 @@ export default function DriverDashboardPage() {
     <DriverShell description="Today's next delivery" title="Driver Home">
       <section className="mx-auto grid max-w-2xl gap-3">
         <article className="rounded-xl border border-dairy-line bg-white p-4 shadow-soft">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-wide text-blue-700">Today's Next Delivery</p>
-              <h2 className="mt-1 truncate text-xl font-black text-dairy-ink">{driver?.name ?? "Driver"}</h2>
-              <p className="mt-1 text-sm font-bold text-dairy-muted">{today || "Today"}</p>
-            </div>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="min-w-0 truncate text-base font-black text-dairy-ink">{activeRoute?.name ?? "No route assigned"}</h2>
             {activeRoute ? <StatusBadge status={activeRoute.status} /> : null}
           </div>
 

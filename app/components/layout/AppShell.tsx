@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { Navbar } from "@/app/components/layout/Navbar";
 import { Sidebar } from "@/app/components/layout/Sidebar";
 import { useAuthStore } from "@/app/store/useAuthStore";
+import { useDriverStore } from "@/app/store/useDriverStore";
 
 type NavItem = {
   href: string;
@@ -32,8 +33,18 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const role = useAuthStore((state) => state.role);
+  const driverId = useAuthStore((state) => state.driverId);
   const logout = useAuthStore((state) => state.logout);
+  const drivers = useDriverStore((state) => state.drivers);
   const expectedRole = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/driver") ? "driver" : null;
+  const driver = drivers.find((item) => item.driverId === driverId);
+  const headerName = expectedRole === "driver" ? driver?.name ?? "Driver" : expectedRole === "admin" ? "Admin" : undefined;
+  const headerTitle = expectedRole === "driver" ? headerName ?? title : title;
+  const headerDate = new Date().toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
 
   function handleLogout() {
     logout();
@@ -58,7 +69,7 @@ export function AppShell({
         title={sidebarTitle}
       />
       <section className="min-w-0 flex-1">
-        <Navbar activePath={pathname} description={description} items={items} onLogout={handleLogout} title={title} />
+        <Navbar activePath={pathname} date={headerDate} description={description} items={items} onLogout={handleLogout} title={headerTitle} />
         <div className="px-4 py-5 sm:px-6 lg:px-8">{children}</div>
       </section>
     </main>
