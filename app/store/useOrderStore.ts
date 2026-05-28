@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { ordersSeed } from "@/app/data/dummy-data";
 import { orderService } from "@/src/domain/order/service";
 import type { DeliveryOrder, OrderInput, OrderStatus } from "@/src/domain/types";
 
@@ -16,7 +15,7 @@ type OrderStore = {
 };
 
 export const useOrderStore = create<OrderStore>((set) => ({
-  orders: ordersSeed,
+  orders: [],
   createOrder: (order) => {
     const nextOrder = orderService.createOrder(order);
     set((state) => ({

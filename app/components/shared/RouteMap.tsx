@@ -16,6 +16,20 @@ function statusDotClass(stop: DeliveryStop, currentStopId?: string) {
   return "border-dairy-line bg-white";
 }
 
+function isUrl(value?: string) {
+  return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
+}
+
+function mapPoint(shop: Shop) {
+  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
+  if (shop.location && isUrl(shop.location)) return shop.location;
+  if (shop.address && isUrl(shop.address)) return shop.address;
+  if (shop.address && !isUrl(shop.address)) return `${shop.name}, ${shop.address}`;
+  if (shop.location && !isUrl(shop.location)) return shop.location;
+  if (shop.name) return shop.name;
+  return `${shop.lat},${shop.lng}`;
+}
+
 export function getGoogleRouteUrl(stops: DeliveryStop[], shops: Shop[]) {
   const ordered = [...stops].sort((a, b) => a.sequence - b.sequence);
   const points = ordered
@@ -23,13 +37,12 @@ export function getGoogleRouteUrl(stops: DeliveryStop[], shops: Shop[]) {
     .filter(Boolean) as Shop[];
 
   if (!points.length) return "#";
+  if (points.length === 1) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapPoint(points[0]))}`;
+  }
 
-  const origin = points[0];
-  const destination = points[points.length - 1];
-  const waypoints = points.slice(1, -1).map((shop) => `${shop.lat},${shop.lng}`).join("|");
-  return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}${
-    waypoints ? `&waypoints=${waypoints}` : ""
-  }`;
+  const path = points.map((shop) => encodeURIComponent(mapPoint(shop))).join("/");
+  return `https://www.google.com/maps/dir/${path}`;
 }
 
 export function RouteMap({ stops, shops, currentStopId }: RouteMapProps) {

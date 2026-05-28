@@ -1,12 +1,4 @@
-import type { RouteSession, StopComment } from "@/src/domain/history/types";
-
-export function createComment(comment: Omit<StopComment, "commentId" | "timestamp">): StopComment {
-  return {
-    ...comment,
-    commentId: `cmt-${Date.now()}`,
-    timestamp: new Date().toISOString(),
-  };
-}
+import type { RouteSession } from "@/src/domain/history/types";
 
 export function startSession(sessions: RouteSession[], driverId: string, routeId: string): RouteSession[] {
   const today = new Date().toISOString().slice(0, 10);
@@ -60,7 +52,6 @@ export function finishSession(
 }
 
 export const historyService = {
-  createComment,
   finishSession,
   startSession,
 };

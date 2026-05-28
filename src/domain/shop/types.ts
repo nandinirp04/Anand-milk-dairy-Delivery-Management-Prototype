@@ -6,6 +6,7 @@ export type Shop = {
   name: string;
   address?: string;
   location: string;
+  googleMapUrl?: string;
   owner: string;
   phone: string;
   routeId?: string;
@@ -20,6 +21,7 @@ export type ShopInput = {
   name: string;
   address?: string;
   location: string;
+  googleMapUrl?: string;
   owner?: string;
   phone?: string;
   routeId?: string;

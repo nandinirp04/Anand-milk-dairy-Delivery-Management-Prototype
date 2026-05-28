@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { deliveriesSeed } from "@/app/data/dummy-data";
 import { deliveryService } from "@/src/domain/delivery/service";
 import type { Delivery, DeliveryRoute, DeliveryStop } from "@/src/domain/types";
 
@@ -14,7 +13,7 @@ type DeliveryStore = {
 };
 
 export const useDeliveryStore = create<DeliveryStore>((set) => ({
-  deliveries: deliveriesSeed,
+  deliveries: [],
   search: "",
   setSearch: (search) => set({ search }),
   upsertDeliveryFromRoute: (route, stops) =>

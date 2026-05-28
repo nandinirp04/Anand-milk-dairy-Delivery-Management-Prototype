@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { Plus, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AdminShell } from "@/app/components/admin/AdminShell";
+import { ownerName, routeId, routeLabelForShop, routeName, shopId, shopName } from "@/app/components/admin/management-utils";
+import { ShopManagementCard } from "@/app/components/admin/ShopManagementCard";
+import { deleteShopWorkflow } from "@/src/application/workflows/admin-workflow";
+import { useRouteStore } from "@/app/store/useRouteStore";
+import { useShopStore } from "@/app/store/useShopStore";
+
+export default function ViewShopsPage() {
+  const [search, setSearch] = useState("");
+  const [routeFilter, setRouteFilter] = useState("all");
+  const savedRoutes = useRouteStore((state) => state.routes);
+  const savedShops = useShopStore((state) => state.shops);
+  const routes = savedRoutes;
+  const shops = savedShops;
+
+  const filteredShops = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return shops.filter((shop) => {
+      const matchesSearch =
+        !term ||
+        [shopName(shop), ownerName(shop), shop.address, shop.phone, routeLabelForShop(shop, routes)]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(term));
+      const matchesRoute = routeFilter === "all" || shop.routeId === routeFilter;
+      return matchesSearch && matchesRoute;
+    });
+  }, [routeFilter, search, shops, routes]);
+
+  return (
+    <AdminShell description="Manage shops and route coverage" title="View Shops">
+      <div className="grid gap-4">
+        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_220px_auto_auto]">
+          <label className="relative">
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-dairy-muted" size={18} />
+            <input
+              className="min-h-11 w-full rounded-xl border border-dairy-line py-2 pl-11 pr-4 text-sm font-bold outline-none focus:border-dairy-green focus:ring-4 focus:ring-dairy-green/10"
+              placeholder="Search shops, owners, address or phone"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <select
+            className="min-h-11 rounded-xl border border-dairy-line px-4 text-sm font-bold outline-none focus:border-dairy-green focus:ring-4 focus:ring-dairy-green/10"
+            value={routeFilter}
+            onChange={(event) => setRouteFilter(event.target.value)}
+          >
+            <option value="all">All routes</option>
+            {routes.map((route) => (
+              <option key={routeId(route)} value={routeId(route)}>
+                {routeName(route)}
+              </option>
+            ))}
+          </select>
+          <div className="flex min-h-11 items-center rounded-xl bg-dairy-wash px-4 text-sm font-black text-dairy-ink">
+            Total shops: {filteredShops.length}
+          </div>
+          <Link
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-dairy-green px-4 text-sm font-black text-white hover:bg-emerald-700"
+            href="/admin/shop-management/create"
+          >
+            <Plus aria-hidden="true" size={18} />
+            Create Shop
+          </Link>
+        </section>
+
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <section className="grid gap-3 md:grid-cols-2">
+            {filteredShops.map((shop) => (
+              <ShopManagementCard
+                key={shopId(shop)}
+                shop={shop}
+                routes={routes}
+                onDelete={() => deleteShopWorkflow(shopId(shop))}
+              />
+            ))}
+          </section>
+
+          <aside className="grid gap-4 xl:sticky xl:top-5 xl:self-start">
+            <section className="rounded-xl border border-dairy-line bg-white p-4 shadow-sm">
+              <h2 className="text-base font-black text-dairy-ink">Route-wise Shops</h2>
+              <div className="mt-4 grid gap-4">
+                {routes.map((route) => {
+                  const groupedShops = shops.filter((shop) => shop.routeId === routeId(route));
+                  return (
+                    <div className="rounded-xl bg-dairy-wash p-3" key={routeId(route)}>
+                      <p className="text-sm font-black text-dairy-green">{routeName(route)}</p>
+                      <ul className="mt-2 grid gap-1 text-sm font-semibold text-dairy-muted">
+                        {groupedShops.map((shop) => (
+                          <li key={shopId(shop)}>{shopName(shop)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </AdminShell>
+  );
+
+}

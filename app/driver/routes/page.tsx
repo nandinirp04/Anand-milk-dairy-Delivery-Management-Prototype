@@ -1,8 +1,8 @@
 "use client";
 
-import { MapPinned, Navigation } from "lucide-react";
+import { Navigation } from "lucide-react";
 import { DriverShell } from "@/app/components/driver/DriverShell";
-import { RouteMap, getGoogleRouteUrl } from "@/app/components/shared/RouteMap";
+import { RouteMap } from "@/app/components/shared/RouteMap";
 import { BackButton } from "@/app/components/ui/BackButton";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
@@ -12,6 +12,31 @@ import { useOrderStore } from "@/app/store/useOrderStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { getDriverRoutes } from "@/src/lib/selectors";
+import type { DeliveryRoute, Shop } from "@/src/domain/types";
+
+function isUrl(value?: string) {
+  return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
+}
+
+function shopAddressLabel(shop?: Shop) {
+  if (!shop) return "Address unavailable";
+  if (shop.address && !isUrl(shop.address)) return shop.address;
+  return isUrl(shop.location) ? "Address unavailable" : shop.location;
+}
+
+function shopMapUrl(shop?: Shop) {
+  if (!shop) return "#";
+  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
+  if (isUrl(shop.location)) return shop.location;
+  if (isUrl(shop.address)) return shop.address;
+  const query = shop.address || shop.location || `${shop.lat},${shop.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function routeDisplayName(route?: DeliveryRoute) {
+  if (!route) return "No route assigned";
+  return /^rt-\d+$/i.test(route.name) ? "Route name not set" : route.name;
+}
 
 export default function DriverRoutesPage() {
   const authDriverId = useAuthStore((state) => state.driverId);
@@ -35,7 +60,7 @@ export default function DriverRoutesPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-black text-dairy-muted">{driver?.name}</p>
-              <h2 className="mt-1 text-xl font-black text-dairy-ink">{route?.name ?? "No route assigned"}</h2>
+              <h2 className="mt-1 text-xl font-black text-dairy-ink">{routeDisplayName(route)}</h2>
               <p className="mt-1 text-sm font-semibold text-dairy-muted">
                 {routeStops.length} stops - {route?.totalDistanceKm ?? 0} km
               </p>
@@ -56,7 +81,7 @@ export default function DriverRoutesPage() {
             const shop = shops.find((item) => item.shopId === stop.shopId);
             const stopOrders = orders.filter((order) => order.stopId === stop.stopId);
             const deliveryItems = stop.items?.length ? stop.items : stopOrders.flatMap((order) => order.items);
-            const mapsUrl = shop ? `https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lng}` : "#";
+            const mapsUrl = shopMapUrl(shop);
 
             return (
               <div className="grid grid-cols-[36px_1fr] gap-3" key={stop.stopId}>
@@ -70,7 +95,7 @@ export default function DriverRoutesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="text-lg font-black text-dairy-ink">{shop?.name ?? stop.shopId}</h3>
-                      <p className="mt-1 text-sm font-semibold text-dairy-muted">{shop?.location ?? "Address unavailable"}</p>
+                      <p className="mt-1 text-sm font-semibold text-dairy-muted">{shopAddressLabel(shop)}</p>
                     </div>
                     <StatusBadge status={stop.status} />
                   </div>
@@ -85,9 +110,6 @@ export default function DriverRoutesPage() {
                           </div>
                         ))}
                       </div>
-                      <p className="mt-1 text-xs font-semibold text-dairy-muted">
-                        ETA {stop.etaMinutes || "Now"} min - {stop.distanceFromPreviousKm} km
-                      </p>
                     </div>
                     <a className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700" href={mapsUrl} rel="noreferrer" target="_blank">
                       <Navigation aria-hidden="true" size={16} />
@@ -100,17 +122,6 @@ export default function DriverRoutesPage() {
           })}
         </div>
 
-        {route && routeStops.length ? (
-          <a
-            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700"
-            href={getGoogleRouteUrl(routeStops, shops)}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <MapPinned aria-hidden="true" size={18} />
-            Open Full Route
-          </a>
-        ) : null}
       </section>
     </DriverShell>
   );

@@ -2,11 +2,19 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { driversSeed } from "@/app/data/dummy-data";
 import { authService } from "@/src/domain/auth/service";
 import { persistenceKeys } from "@/src/infrastructure/persistence/local-storage";
+import { useDriverStore } from "@/app/store/useDriverStore";
 
 export type AuthRole = "admin" | "driver";
+
+function normalizeLoginValue(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function compactLoginValue(value: string) {
+  return normalizeLoginValue(value).replace(/\s/g, "");
+}
 
 type AuthState = {
   role: AuthRole | null;
@@ -32,9 +40,25 @@ export const useAuthStore = create<AuthState>()(
       },
 
       loginDriver: (username, password) => {
-        const driver = authService.findDriverByCredentials(driversSeed, username, password);
+        const normalizedUsername = normalizeLoginValue(username);
+        const compactUsername = compactLoginValue(username);
+        const normalizedPassword = password.trim();
+        const driver = useDriverStore.getState().drivers.find((item) => {
+          return (
+            item.driverId === username.trim() ||
+            normalizeLoginValue(item.username) === normalizedUsername ||
+            normalizeLoginValue(item.name) === normalizedUsername ||
+            compactLoginValue(item.name) === compactUsername
+          );
+        });
 
-        if (!driver) {
+        if (!driver) return false;
+        const driverNamePassword = `@${compactLoginValue(driver.name)}`;
+        if (
+          driver.password !== normalizedPassword &&
+          `@${driver.username}` !== normalizedPassword &&
+          driverNamePassword !== normalizedPassword
+        ) {
           return false;
         }
 

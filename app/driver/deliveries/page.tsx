@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, MapPinned, Phone, Play, Square, XCircle } from "lucide-react";
-import { useState } from "react";
 import { DriverShell } from "@/app/components/driver/DriverShell";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
@@ -13,6 +12,26 @@ import { useOrderStore } from "@/app/store/useOrderStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { getCurrentStop, getDriverRoutes, getRouteStops } from "@/src/lib/selectors";
 import { completeDelivery, finishRouteSession, startRouteSession } from "@/src/lib/workflows/delivery-workflow";
+import type { Shop } from "@/src/domain/types";
+
+function isUrl(value?: string) {
+  return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
+}
+
+function shopAddressLabel(shop?: Shop) {
+  if (!shop) return "Address unavailable";
+  if (shop.address && !isUrl(shop.address)) return shop.address;
+  return isUrl(shop.location) ? "Address unavailable" : shop.location;
+}
+
+function shopMapUrl(shop?: Shop) {
+  if (!shop) return "#";
+  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
+  if (isUrl(shop.location)) return shop.location;
+  if (isUrl(shop.address)) return shop.address;
+  const query = shop.address || shop.location || shop.name || `${shop.lat},${shop.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
 
 export default function DriverDeliveriesPage() {
   const authDriverId = useAuthStore((state) => state.driverId);
@@ -22,8 +41,6 @@ export default function DriverDeliveriesPage() {
   const sessions = useHistoryStore((state) => state.sessions);
   const shops = useShopStore((state) => state.shops);
   const orders = useOrderStore((state) => state.orders);
-  const [deliveryComments, setDeliveryComments] = useState<Record<string, string>>({});
-  const [cancellationComments, setCancellationComments] = useState<Record<string, string>>({});
   const driver = drivers.find((item) => item.driverId === authDriverId) ?? drivers[0];
   const assignedRoutes = driver ? getDriverRoutes(routes, driver.driverId) : [];
 
@@ -35,9 +52,7 @@ export default function DriverDeliveriesPage() {
           const routeStops = getRouteStops(stops, route.routeId);
           const shop = currentStop ? shops.find((item) => item.shopId === currentStop.shopId) : undefined;
           const stopOrders = currentStop ? orders.filter((order) => order.stopId === currentStop.stopId) : [];
-          const mapsUrl = shop ? `https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lng}` : "#";
-          const deliveryComment = currentStop ? deliveryComments[currentStop.stopId] ?? "" : "";
-          const cancellationComment = currentStop ? cancellationComments[currentStop.stopId] ?? "" : "";
+          const mapsUrl = shopMapUrl(shop);
           const completedStops = routeStops.filter((stop) => stop.status === "Delivered" || stop.status === "Cancelled").length;
           const allStopsDone = routeStops.length > 0 && completedStops === routeStops.length;
           const routeStarted = sessions.some((session) => session.routeId === route.routeId && session.driverId === route.driverId && session.status === "Active");
@@ -89,10 +104,8 @@ export default function DriverDeliveriesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="mt-1 text-xl font-bold">{shop?.name ?? currentStop.shopId}</h3>
-                      <p className="mt-1 text-sm text-dairy-muted">
-                        {currentStop.quantity} total units - ETA {currentStop.etaMinutes || "Now"} min
-                      </p>
-                      <p className="mt-1 text-sm text-dairy-muted">{shop?.location} - {shop?.phone}</p>
+                      <p className="mt-1 text-sm text-dairy-muted">{currentStop.quantity} total units</p>
+                      <p className="mt-1 text-sm text-dairy-muted">{shopAddressLabel(shop)}{shop?.phone ? ` - ${shop.phone}` : ""}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {shop?.phone ? (
@@ -125,25 +138,12 @@ export default function DriverDeliveriesPage() {
                       </div>
                     ))}
                   </div>
-                  <textarea
-                    className="mt-4 min-h-20 w-full rounded-lg border border-dairy-line bg-white p-3 text-sm outline-none focus:border-dairy-green"
-                    onChange={(event) => setDeliveryComments((state) => ({ ...state, [currentStop.stopId]: event.target.value }))}
-                    placeholder="Delivery Comment (optional)"
-                    value={deliveryComments[currentStop.stopId] ?? ""}
-                  />
-                  <textarea
-                    className="mt-3 min-h-20 w-full rounded-lg border border-dairy-line bg-white p-3 text-sm outline-none focus:border-dairy-green"
-                    onChange={(event) => setCancellationComments((state) => ({ ...state, [currentStop.stopId]: event.target.value }))}
-                    placeholder="Cancellation Comment (optional)"
-                    value={cancellationComments[currentStop.stopId] ?? ""}
-                  />
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     <button
                       className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={!routeStarted}
                       onClick={() => {
-                        completeDelivery(currentStop.stopId, "Delivered", deliveryComment.trim() || undefined);
-                        setDeliveryComments((state) => ({ ...state, [currentStop.stopId]: "" }));
+                        completeDelivery(currentStop.stopId, "Delivered");
                       }}
                       type="button"
                     >
@@ -155,8 +155,7 @@ export default function DriverDeliveriesPage() {
                       disabled={!routeStarted}
                       onClick={() => {
                         if (!routeStarted) return;
-                        completeDelivery(currentStop.stopId, "Cancelled", cancellationComment.trim() || undefined);
-                        setCancellationComments((state) => ({ ...state, [currentStop.stopId]: "" }));
+                        completeDelivery(currentStop.stopId, "Cancelled");
                       }}
                       type="button"
                     >
@@ -165,24 +164,7 @@ export default function DriverDeliveriesPage() {
                     </button>
                   </div>
                 </div>
-              ) : (
-                <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span>Route complete.</span>
-                    <button
-                      className="min-h-10 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={!canFinishRoute}
-                      onClick={() => {
-                        if (!canFinishRoute) return;
-                        finishRouteSession(route.routeId);
-                      }}
-                      type="button"
-                    >
-                      Finish Route
-                    </button>
-                  </div>
-                </div>
-              )}
+              ) : null}
 
               <div className="mt-5 grid gap-2">
                 {routeStops.map((stop) => (

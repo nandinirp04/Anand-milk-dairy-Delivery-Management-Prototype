@@ -55,7 +55,7 @@ export default function AdminDashboardPage() {
                 <div className="mt-3">
                   <ProgressBar value={route.progress} />
                 </div>
-                <Link className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-black text-white hover:bg-blue-700" href="/admin/routes">
+                <Link className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-black text-white hover:bg-blue-700" href="/admin/route-management/view">
                   Open Full Route
                 </Link>
               </div>
@@ -77,7 +77,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <StatusBadge status={driver.status} />
                   </div>
-                  <Link className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700" href="/admin/routes">
+                  <Link className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700" href="/admin/route-management/view">
                     View Route
                   </Link>
                 </div>

@@ -17,15 +17,8 @@ type StockStore = {
   deleteItem: (itemId: string) => void;
 };
 
-const stockSeed: StockItem[] = [
-  { itemId: "stock-1", name: "Milk Packet", unit: "crates", quantity: 120, reorderLevel: 40 },
-  { itemId: "stock-2", name: "Curd", unit: "trays", quantity: 55, reorderLevel: 20 },
-  { itemId: "stock-3", name: "Paneer", unit: "kg", quantity: 28, reorderLevel: 10 },
-  { itemId: "stock-4", name: "Taak", unit: "crates", quantity: 75, reorderLevel: 25 },
-];
-
 export const useStockStore = create<StockStore>((set) => ({
-  items: stockSeed,
+  items: [],
   addItem: (item) =>
     set((state) => ({
       items: [...state.items, { ...item, itemId: `stock-${Date.now()}` }],

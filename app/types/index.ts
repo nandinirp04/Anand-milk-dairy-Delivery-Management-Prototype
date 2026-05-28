@@ -13,6 +13,5 @@ export type {
   RouteStatus,
   SessionStatus,
   Shop,
-  StopComment,
   StopStatus,
 } from "@/src/domain/types";

@@ -14,7 +14,6 @@ export default function AdminHistoryPage() {
   const [filter, setFilter] = useState<"day" | "month">("day");
   const drivers = useDriverStore((state) => state.drivers);
   const sessions = useHistoryStore((state) => state.sessions);
-  const comments = useHistoryStore((state) => state.comments);
   const visibleSessions = sessions.filter((session) =>
     filter === "day" ? session.date === today : session.date.startsWith(month),
   );
@@ -39,7 +38,7 @@ export default function AdminHistoryPage() {
         </button>
       </div>
 
-      <section className="mt-5 grid gap-5 xl:grid-cols-[1fr_0.85fr]">
+      <section className="mt-5 grid gap-5">
         <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
           <div className="flex items-center gap-2">
             <History className="text-dairy-green" size={24} />
@@ -73,19 +72,6 @@ export default function AdminHistoryPage() {
                   </div>
                 </div>
               </article>
-            ))}
-          </div>
-        </article>
-
-        <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
-          <h2 className="text-2xl font-black">Driver Comments</h2>
-          <div className="mt-4 grid gap-3">
-            {comments.map((comment) => (
-              <div className="rounded-2xl border border-dairy-line p-4" key={comment.commentId}>
-                <p className="text-sm font-black text-blue-700">{comment.driverId} - {comment.routeId}</p>
-                <p className="mt-1 text-sm font-semibold text-dairy-muted">{comment.comment}</p>
-                <p className="mt-2 text-xs font-bold text-dairy-muted">{new Date(comment.timestamp).toLocaleString("en-IN")}</p>
-              </div>
             ))}
           </div>
         </article>

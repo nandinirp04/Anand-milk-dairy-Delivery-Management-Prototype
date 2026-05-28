@@ -26,7 +26,7 @@ export function startRouteSessionWorkflow(routeId: string) {
   });
 }
 
-export function completeDeliveryWorkflow(stopId: string, status: DeliveryCompletionStatus, comment?: string) {
+export function completeDeliveryWorkflow(stopId: string, status: DeliveryCompletionStatus) {
   if (!stopId.trim()) return;
 
   const routeStore = useRouteStore.getState();
@@ -41,15 +41,6 @@ export function completeDeliveryWorkflow(stopId: string, status: DeliveryComplet
 
   if (route) {
     useDeliveryStore.getState().upsertDeliveryFromRoute(route, nextRouteStore.stops);
-  }
-
-  if (comment?.trim() && route) {
-    useHistoryStore.getState().addComment({
-      stopId,
-      routeId: targetStop.routeId,
-      driverId: route.driverId,
-      comment: `${status === "Delivered" ? "Delivery Comment" : "Cancellation Comment"}: ${comment.trim()}`,
-    });
   }
 
   useNotificationStore.getState().addNotification({

@@ -1,14 +1,11 @@
 "use client";
 
 import { create } from "zustand";
-import { commentsSeed, sessionsSeed } from "@/app/data/dummy-data";
 import { historyService } from "@/src/domain/history/service";
-import type { RouteSession, StopComment } from "@/src/domain/types";
+import type { RouteSession } from "@/src/domain/types";
 
 type HistoryStore = {
-  comments: StopComment[];
   sessions: RouteSession[];
-  addComment: (comment: Omit<StopComment, "commentId" | "timestamp">) => void;
   startSession: (driverId: string, routeId: string) => void;
   saveSession: (session: Omit<RouteSession, "sessionId" | "date" | "status" | "startTime" | "endTime">) => void;
   getDailyHistory: (date: string, driverId?: string) => RouteSession[];
@@ -16,15 +13,7 @@ type HistoryStore = {
 };
 
 export const useHistoryStore = create<HistoryStore>((set, get) => ({
-  comments: commentsSeed,
-  sessions: sessionsSeed,
-  addComment: (comment) =>
-    set((state) => ({
-      comments: [
-        historyService.createComment(comment),
-        ...state.comments,
-      ],
-    })),
+  sessions: [],
   startSession: (driverId, routeId) =>
     set((state) => ({ sessions: historyService.startSession(state.sessions, driverId, routeId) })),
   saveSession: (session) =>

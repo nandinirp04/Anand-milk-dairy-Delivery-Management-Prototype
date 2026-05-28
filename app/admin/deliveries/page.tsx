@@ -8,14 +8,12 @@ import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { SearchBar } from "@/app/components/ui/SearchBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useDeliveryStore } from "@/app/store/useDeliveryStore";
-import { useHistoryStore } from "@/app/store/useHistoryStore";
 import { useOrderStore } from "@/app/store/useOrderStore";
 import { useShopStore } from "@/app/store/useShopStore";
 
 export default function AdminDeliveriesPage() {
   const { deliveries, search, setSearch } = useDeliveryStore();
   const orders = useOrderStore((state) => state.orders);
-  const comments = useHistoryStore((state) => state.comments);
   const shops = useShopStore((state) => state.shops);
   const filteredDeliveries = useMemo(
     () => deliveries.filter((delivery) => delivery.routeId.toLowerCase().includes(search.toLowerCase())),
@@ -30,7 +28,7 @@ export default function AdminDeliveriesPage() {
           <DeliveryCard delivery={delivery} key={delivery.deliveryId} />
         ))}
       </section>
-      <section className="mt-6 grid gap-5 xl:grid-cols-[1fr_0.8fr]">
+      <section className="mt-6 grid gap-5">
         <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
           <div className="flex items-center gap-2">
             <PackageCheck className="text-dairy-green" size={24} />
@@ -56,17 +54,6 @@ export default function AdminDeliveriesPage() {
                   ))}
                 </div>
               </article>
-            ))}
-          </div>
-        </article>
-        <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
-          <h2 className="text-2xl font-black">Delivery / Cancellation Comments</h2>
-          <div className="mt-4 grid gap-3">
-            {comments.slice(0, 6).map((comment) => (
-              <div className="rounded-2xl border border-dairy-line p-4" key={comment.commentId}>
-                <p className="text-sm font-black text-blue-700">{comment.driverId} - {comment.stopId}</p>
-                <p className="mt-1 text-sm font-semibold text-dairy-muted">{comment.comment}</p>
-              </div>
             ))}
           </div>
         </article>

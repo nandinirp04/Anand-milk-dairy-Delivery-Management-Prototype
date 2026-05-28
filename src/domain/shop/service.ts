@@ -9,6 +9,7 @@ export function createShop(input: ShopInput, shopId = createShopId()): Shop {
     ...input,
     shopId,
     address: input.address ?? input.location,
+    googleMapUrl: input.googleMapUrl,
     owner: input.owner ?? "Anand Partner",
     phone: input.phone ?? "98250 20000",
     lat: input.lat ?? 21.1702,

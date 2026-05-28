@@ -136,7 +136,7 @@ export default function AdminDriversPage() {
                 <Phone aria-hidden="true" size={18} />
                 Call
               </a>
-              <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700" href="/admin/routes">
+              <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700" href="/admin/route-management/view">
                 <MapPinned aria-hidden="true" size={18} />
                 View Route
               </Link>

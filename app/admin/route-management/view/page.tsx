@@ -1,0 +1,100 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AdminShell } from "@/app/components/admin/AdminShell";
+import { RouteManagementCard } from "@/app/components/admin/RouteManagementCard";
+import { routeId, routeName, shopId, shopName } from "@/app/components/admin/management-utils";
+import { useDriverStore } from "@/app/store/useDriverStore";
+import { useRouteStore } from "@/app/store/useRouteStore";
+import { useShopStore } from "@/app/store/useShopStore";
+import { deleteRouteWorkflow } from "@/src/application/workflows/admin-workflow";
+
+export default function ViewRoutesPage() {
+  const [search, setSearch] = useState("");
+  const [selectedRouteId, setSelectedRouteId] = useState("");
+  const drivers = useDriverStore((state) => state.drivers);
+  const savedRoutes = useRouteStore((state) => state.routes);
+  const savedShops = useShopStore((state) => state.shops);
+  const routes = savedRoutes;
+  const shops = savedShops;
+
+  function assignedDriverName(driverId?: string) {
+    if (!driverId) return "";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "";
+  }
+
+  const filteredRoutes = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return routes.filter((route) =>
+      !term
+        ? true
+        : [
+            routeName(route),
+            "driverName" in route ? route.driverName : "",
+            assignedDriverName(route.driverId),
+          ]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(term)),
+    );
+  }, [drivers, routes, search]);
+
+  const selectedRoute = filteredRoutes.find((route) => routeId(route) === selectedRouteId) ?? filteredRoutes[0];
+  const selectedRouteShops = selectedRoute ? shops.filter((shop) => shop.routeId === routeId(selectedRoute)) : [];
+
+  return (
+    <AdminShell description="Manage routes, drivers and shop coverage" title="View Routes">
+      <div className="grid gap-4">
+        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm lg:grid-cols-[1fr_auto]">
+          <label className="relative">
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-dairy-muted" size={18} />
+            <input
+              className="min-h-11 w-full rounded-xl border border-dairy-line py-2 pl-11 pr-4 text-sm font-bold outline-none focus:border-dairy-green focus:ring-4 focus:ring-dairy-green/10"
+              placeholder="Search routes or drivers"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <div className="flex min-h-11 items-center rounded-xl bg-dairy-wash px-4 text-sm font-black text-dairy-ink">
+            Total routes: {filteredRoutes.length}
+          </div>
+        </section>
+
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="grid gap-2">
+            {filteredRoutes.map((route) => (
+                <RouteManagementCard
+                  key={routeId(route)}
+                  route={route}
+                  driverName={assignedDriverName(route.driverId)}
+                  selected={selectedRoute ? routeId(selectedRoute) === routeId(route) : false}
+                  onSelect={() => setSelectedRouteId(routeId(route))}
+                  onDelete={() => {
+                    deleteRouteWorkflow(routeId(route));
+                    if (selectedRouteId === routeId(route)) {
+                      setSelectedRouteId("");
+                    }
+                  }}
+                />
+            ))}
+          </section>
+
+          <aside className="grid gap-3 xl:sticky xl:top-5 xl:self-start">
+            <section className="rounded-xl border border-dairy-line bg-white p-3 shadow-sm">
+              <h2 className="text-base font-black text-dairy-ink">
+                {selectedRoute ? `${routeName(selectedRoute)} Shops` : "Shops Per Route"}
+              </h2>
+              <ul className="mt-4 grid gap-2 text-sm font-semibold text-dairy-muted">
+                {selectedRouteShops.map((shop) => (
+                  <li className="rounded-lg bg-dairy-wash px-3 py-2" key={shopId(shop)}>
+                    {shopName(shop)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}

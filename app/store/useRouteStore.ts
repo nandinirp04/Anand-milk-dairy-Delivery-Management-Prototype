@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { routesSeed, stopsSeed } from "@/app/data/dummy-data";
+import { persist } from "zustand/middleware";
 import { useShopStore } from "@/app/store/useShopStore";
 import { routeService } from "@/src/domain/route/service";
 import type { DeliveryRoute, DeliveryStop, RouteInput, StopInput, StopStatus } from "@/src/domain/types";
@@ -12,6 +12,7 @@ type RouteStore = {
   search: string;
   setSearch: (search: string) => void;
   addRoute: (route: RouteInput) => string;
+  upsertRoute: (route: DeliveryRoute) => void;
   updateRoute: (routeId: string, updates: Partial<RouteInput>) => void;
   deleteRoute: (routeId: string) => void;
   addStop: (routeId: string, stop: StopInput) => string;
@@ -25,30 +26,38 @@ function recalculateRoute(route: DeliveryRoute, stops: DeliveryStop[]): Delivery
   return routeService.recalcRouteMetrics(route, stops, useShopStore.getState().shops).route;
 }
 
-export const useRouteStore = create<RouteStore>((set) => ({
-  routes: routesSeed,
-  stops: stopsSeed,
-  search: "",
-  setSearch: (search) => set({ search }),
-  addRoute: (route) => {
+export const useRouteStore = create<RouteStore>()(
+  persist(
+    (set) => ({
+      routes: [],
+      stops: [],
+      search: "",
+      setSearch: (search) => set({ search }),
+      addRoute: (route) => {
     const nextRoute = routeService.createRoute(route);
     set((state) => ({
       routes: [...state.routes, nextRoute],
     }));
     return nextRoute.routeId;
-  },
-  updateRoute: (routeId, updates) =>
+      },
+      upsertRoute: (route) =>
+    set((state) => ({
+      routes: state.routes.some((item) => item.routeId === route.routeId)
+        ? state.routes.map((item) => (item.routeId === route.routeId ? route : item))
+        : [...state.routes, route],
+    })),
+      updateRoute: (routeId, updates) =>
     set((state) => ({
       routes: state.routes.map((route) =>
         route.routeId === routeId ? { ...route, ...updates } : route,
       ),
     })),
-  deleteRoute: (routeId) =>
+      deleteRoute: (routeId) =>
     set((state) => ({
       routes: state.routes.filter((route) => route.routeId !== routeId),
       stops: state.stops.filter((stop) => stop.routeId !== routeId),
     })),
-  addStop: (routeId, stop) => {
+      addStop: (routeId, stop) => {
     const stopId = routeService.createStopId();
     set((state) => {
       const sequence = state.stops.filter((item) => item.routeId === routeId).length + 1;
@@ -66,8 +75,8 @@ export const useRouteStore = create<RouteStore>((set) => ({
       };
     });
     return stopId;
-  },
-  removeStop: (routeId, stopId) =>
+      },
+      removeStop: (routeId, stopId) =>
     set((state) => {
       const remainingStops = state.stops
         .filter((stop) => stop.stopId !== stopId)
@@ -92,7 +101,7 @@ export const useRouteStore = create<RouteStore>((set) => ({
         ),
       };
     }),
-  updateStopStatus: (stopId, status) =>
+      updateStopStatus: (stopId, status) =>
     set((state) => {
       const nextStops = routeService.updateStopStatus(state.stops, stopId, status);
       const changedStop = nextStops.find((stop) => stop.stopId === stopId);
@@ -108,7 +117,7 @@ export const useRouteStore = create<RouteStore>((set) => ({
         ),
       };
     }),
-  reorderStops: (routeId, stopIds) =>
+      reorderStops: (routeId, stopIds) =>
     set((state) => {
       const nextStops = state.stops.map((stop) => {
         if (stop.routeId !== routeId) return stop;
@@ -126,10 +135,19 @@ export const useRouteStore = create<RouteStore>((set) => ({
         ),
       };
     }),
-  recalcRoute: (routeId) =>
+      recalcRoute: (routeId) =>
     set((state) => ({
       routes: state.routes.map((route) =>
         route.routeId === routeId ? recalculateRoute(route, state.stops) : route,
       ),
     })),
-}));
+    }),
+    {
+      name: "anand-dairy-routes",
+      partialize: (state) => ({
+        routes: state.routes,
+        stops: state.stops,
+      }),
+    },
+  ),
+);

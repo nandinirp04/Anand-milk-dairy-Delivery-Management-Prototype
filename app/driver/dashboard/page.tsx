@@ -12,12 +12,37 @@ import { useShopStore } from "@/app/store/useShopStore";
 import { endDutyWorkflow, startDutyWorkflow } from "@/src/application/workflows/driver-workflow";
 import { getCurrentStop, getDriverRoutes, getRouteStops } from "@/src/lib/selectors";
 import { completeDelivery, finishRouteSession, startRouteSession } from "@/src/lib/workflows/delivery-workflow";
+import type { DeliveryRoute, Shop } from "@/src/domain/types";
 
 function statusDotClass(status: string, active: boolean) {
   if (active) return "border-blue-600 bg-blue-600 ring-2 ring-blue-100";
   if (status === "Delivered") return "border-dairy-green bg-dairy-green";
   if (status === "Cancelled") return "border-amber-400 bg-amber-400";
   return "border-dairy-line bg-white";
+}
+
+function isUrl(value?: string) {
+  return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
+}
+
+function shopAddressLabel(shop?: Shop) {
+  if (!shop) return "Address unavailable";
+  if (shop.address && !isUrl(shop.address)) return shop.address;
+  return isUrl(shop.location) ? "Address unavailable" : shop.location;
+}
+
+function shopMapUrl(shop?: Shop) {
+  if (!shop) return "#";
+  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
+  if (isUrl(shop.location)) return shop.location;
+  if (isUrl(shop.address)) return shop.address;
+  const query = shop.address || shop.location || shop.name || `${shop.lat},${shop.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function routeDisplayName(route?: DeliveryRoute) {
+  if (!route) return "No route assigned";
+  return /^rt-\d+$/i.test(route.name) ? "Route name not set" : route.name;
 }
 
 export default function DriverDashboardPage() {
@@ -44,14 +69,14 @@ export default function DriverDashboardPage() {
   const routeStarted = Boolean(currentSession);
   const canStartRoute = Boolean(activeRoute) && !routeStarted;
   const canFinishSession = routeStarted && allStopsDone;
-  const mapsUrl = currentShop ? `https://www.google.com/maps/dir/?api=1&destination=${currentShop.lat},${currentShop.lng}` : "#";
+  const mapsUrl = shopMapUrl(currentShop);
 
   return (
     <DriverShell description="Today's next delivery" title="Driver Home">
       <section className="mx-auto grid max-w-2xl gap-3">
         <article className="rounded-xl border border-dairy-line bg-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="min-w-0 truncate text-base font-black text-dairy-ink">{activeRoute?.name ?? "No route assigned"}</h2>
+            <h2 className="min-w-0 truncate text-base font-black text-dairy-ink">{routeDisplayName(activeRoute)}</h2>
             {activeRoute ? <StatusBadge status={activeRoute.status} /> : null}
           </div>
 
@@ -112,7 +137,7 @@ export default function DriverDashboardPage() {
                 <div className="mt-2 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-lg font-black text-dairy-ink">{currentShop.name}</h3>
-                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{currentShop.address ?? currentShop.location}</p>
+                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{shopAddressLabel(currentShop)}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-black text-dairy-muted">{currentStop.status}</span>
                 </div>

@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { driversSeed } from "@/app/data/dummy-data";
 import { driverService } from "@/src/domain/driver/service";
 import type { Driver, DriverInput, DutyStatus } from "@/src/domain/types";
 
@@ -26,10 +25,10 @@ type DriverStore = {
 export const useDriverStore = create<DriverStore>()(
   persist(
     (set) => ({
-      drivers: driversSeed,
+      drivers: [],
       search: "",
       statusFilter: "All",
-      selectedDriverId: driversSeed[0]?.driverId ?? "",
+      selectedDriverId: "",
       setSearch: (search) => set({ search }),
       setStatusFilter: (statusFilter) => set({ statusFilter }),
       selectDriver: (selectedDriverId) => set({ selectedDriverId }),
