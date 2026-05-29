@@ -1,7 +1,7 @@
 ﻿# Anand-milk-dairy-Delivery-Management-Prototype
 # Copyright Notice
 
-Copyright © 2026 Your Name.
+Copyright © 2026 Nandini RAju PIngalkar/https://github.com/nandinirp04.
 
 All rights reserved.
 
