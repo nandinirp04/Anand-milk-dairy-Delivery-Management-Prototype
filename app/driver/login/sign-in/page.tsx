@@ -9,8 +9,8 @@ export default function DriverLoginSignInPage() {
   const router = useRouter();
   const loginDriver = useAuthStore((state) => state.loginDriver);
   const drivers = useDriverStore((state) => state.drivers);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("Mahesh Patil");
+  const [password, setPassword] = useState("123456");
   const [error, setError] = useState("");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -27,6 +27,9 @@ export default function DriverLoginSignInPage() {
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-lg border border-dairy-line bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold text-dairy-ink">Driver Sign In</h1>
+        <p className="mt-2 rounded-lg bg-dairy-wash px-3 py-2 text-sm font-bold text-dairy-muted">
+          Sample login: Mahesh Patil / 123456
+        </p>
         <label className="mt-6 block">
           <span className="text-sm font-semibold text-dairy-ink">Driver Name</span>
           <input
