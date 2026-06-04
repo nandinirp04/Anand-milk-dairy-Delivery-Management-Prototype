@@ -25,12 +25,8 @@ function shopAddressLabel(shop?: Shop) {
 }
 
 function shopMapUrl(shop?: Shop) {
-  if (!shop) return "#";
-  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
-  if (isUrl(shop.location)) return shop.location;
-  if (isUrl(shop.address)) return shop.address;
-  const query = shop.address || shop.location || `${shop.lat},${shop.lng}`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  if (!shop?.mapUrl || !isUrl(shop.mapUrl)) return "";
+  return shop.mapUrl;
 }
 
 function routeDisplayName(route?: DeliveryRoute) {
@@ -111,7 +107,13 @@ export default function DriverRoutesPage() {
                         ))}
                       </div>
                     </div>
-                    <a className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700" href={mapsUrl} rel="noreferrer" target="_blank">
+                    <a
+                      aria-disabled={!mapsUrl}
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                      href={mapsUrl || "#"}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
                       <Navigation aria-hidden="true" size={16} />
                       Map
                     </a>

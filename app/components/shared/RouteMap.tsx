@@ -20,40 +20,48 @@ function isUrl(value?: string) {
   return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
 }
 
-function mapPoint(shop: Shop) {
-  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
-  if (shop.location && isUrl(shop.location)) return shop.location;
-  if (shop.address && isUrl(shop.address)) return shop.address;
-  if (shop.address && !isUrl(shop.address)) return `${shop.name}, ${shop.address}`;
-  if (shop.location && !isUrl(shop.location)) return shop.location;
-  if (shop.name) return shop.name;
-  return `${shop.lat},${shop.lng}`;
+function savedMapUrl(shop: Shop) {
+  return shop.mapUrl && isUrl(shop.mapUrl) ? shop.mapUrl : "";
+}
+
+export function buildGoogleMapsRouteUrlFromLinks(routeShops: Shop[]) {
+  const validShops = routeShops.filter((shop) => savedMapUrl(shop));
+
+  if (validShops.length === 0) return "";
+  if (validShops.length === 1) return savedMapUrl(validShops[0]);
+
+  const encodeStop = (shop: Shop) => encodeURIComponent(savedMapUrl(shop));
+  const origin = encodeStop(validShops[0]);
+  const destination = encodeStop(validShops[validShops.length - 1]);
+  const waypoints = validShops.slice(1, -1).map(encodeStop).join("|");
+
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${
+    waypoints ? `&waypoints=${waypoints}` : ""
+  }&travelmode=driving`;
 }
 
 export function getGoogleRouteUrl(stops: DeliveryStop[], shops: Shop[]) {
-  const ordered = [...stops].sort((a, b) => a.sequence - b.sequence);
-  const points = ordered
+  const routeShops = [...stops]
+    .sort((a, b) => a.sequence - b.sequence)
     .map((stop) => shops.find((shop) => shop.shopId === stop.shopId))
     .filter(Boolean) as Shop[];
 
-  if (!points.length) return "#";
-  if (points.length === 1) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapPoint(points[0]))}`;
-  }
-
-  const path = points.map((shop) => encodeURIComponent(mapPoint(shop))).join("/");
-  return `https://www.google.com/maps/dir/${path}`;
+  return buildGoogleMapsRouteUrlFromLinks(routeShops);
 }
 
 export function RouteMap({ stops, shops, currentStopId }: RouteMapProps) {
   const orderedStops = [...stops].sort((a, b) => a.sequence - b.sequence);
+  const routeShops = orderedStops
+    .map((stop) => shops.find((shop) => shop.shopId === stop.shopId))
+    .filter(Boolean) as Shop[];
+  const routeUrl = buildGoogleMapsRouteUrlFromLinks(routeShops);
 
   if (!orderedStops.length) {
     return (
       <article className="rounded-xl border border-dairy-line bg-white p-4 shadow-soft">
         <h2 className="text-base font-black text-dairy-ink">Live Route</h2>
         <div className="mt-3 rounded-lg bg-dairy-wash p-4 text-center text-sm font-bold text-dairy-muted">
-          Add stops to see the live route.
+          No stops available.
         </div>
       </article>
     );
@@ -63,16 +71,23 @@ export function RouteMap({ stops, shops, currentStopId }: RouteMapProps) {
     <article className="rounded-xl border border-dairy-line bg-white p-4 shadow-soft">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-black text-dairy-ink">Live Route</h2>
-        <a
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-black text-white hover:bg-blue-700"
-          href={getGoogleRouteUrl(orderedStops, shops)}
-          rel="noreferrer"
-          target="_blank"
+        <button
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-black text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!routeUrl}
+          onClick={() => {
+            if (routeUrl) window.open(routeUrl, "_blank", "noopener,noreferrer");
+          }}
+          type="button"
         >
           <Navigation aria-hidden="true" size={15} />
           Navigate
-        </a>
+        </button>
       </div>
+      {!routeUrl ? (
+        <div className="mt-3 rounded-lg bg-dairy-wash p-3 text-center text-sm font-bold text-dairy-muted">
+          No stops available.
+        </div>
+      ) : null}
 
       <div className="relative mt-4 flex h-5 w-full items-center">
         <div className="absolute left-1.5 right-1.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-dairy-line" />

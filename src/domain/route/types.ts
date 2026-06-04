@@ -5,6 +5,7 @@ export type DeliveryRoute = {
   routeId: string;
   name: string;
   driverId: string;
+  shops?: string[];
   stops: string[];
   status: RouteStatus;
   progress: number;
@@ -28,6 +29,7 @@ export type DeliveryStop = {
 export type RouteInput = {
   name: string;
   driverId: string;
+  shops?: string[];
 };
 
 export type StopInput = {

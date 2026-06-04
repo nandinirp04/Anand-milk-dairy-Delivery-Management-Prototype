@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
-import { ownerName, routeId, routeLabelForShop, routeName, shopId, shopName } from "@/app/components/admin/management-utils";
+import { ownerName, routeId, routeLabelForShop, routeName, routeShopIds, shopId, shopName } from "@/app/components/admin/management-utils";
 import { ShopManagementCard } from "@/app/components/admin/ShopManagementCard";
 import { deleteShopWorkflow } from "@/src/application/workflows/admin-workflow";
 import { useRouteStore } from "@/app/store/useRouteStore";
@@ -34,7 +33,7 @@ export default function ViewShopsPage() {
   return (
     <AdminShell description="Manage shops and route coverage" title="View Shops">
       <div className="grid gap-4">
-        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_220px_auto_auto]">
+        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_220px_auto]">
           <label className="relative">
             <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-dairy-muted" size={18} />
             <input
@@ -59,13 +58,6 @@ export default function ViewShopsPage() {
           <div className="flex min-h-11 items-center rounded-xl bg-dairy-wash px-4 text-sm font-black text-dairy-ink">
             Total shops: {filteredShops.length}
           </div>
-          <Link
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-dairy-green px-4 text-sm font-black text-white hover:bg-emerald-700"
-            href="/admin/shop-management/create"
-          >
-            <Plus aria-hidden="true" size={18} />
-            Create Shop
-          </Link>
         </section>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -85,7 +77,8 @@ export default function ViewShopsPage() {
               <h2 className="text-base font-black text-dairy-ink">Route-wise Shops</h2>
               <div className="mt-4 grid gap-4">
                 {routes.map((route) => {
-                  const groupedShops = shops.filter((shop) => shop.routeId === routeId(route));
+                  const explicitShopIds = new Set(routeShopIds(route));
+                  const groupedShops = shops.filter((shop) => shop.routeId === routeId(route) || explicitShopIds.has(shopId(shop)));
                   return (
                     <div className="rounded-xl bg-dairy-wash p-3" key={routeId(route)}>
                       <p className="text-sm font-black text-dairy-green">{routeName(route)}</p>
@@ -93,6 +86,7 @@ export default function ViewShopsPage() {
                         {groupedShops.map((shop) => (
                           <li key={shopId(shop)}>{shopName(shop)}</li>
                         ))}
+                        {!groupedShops.length ? <li>No shops assigned</li> : null}
                       </ul>
                     </div>
                   );

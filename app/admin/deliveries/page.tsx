@@ -8,17 +8,31 @@ import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { SearchBar } from "@/app/components/ui/SearchBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useDeliveryStore } from "@/app/store/useDeliveryStore";
+import { useDriverStore } from "@/app/store/useDriverStore";
 import { useOrderStore } from "@/app/store/useOrderStore";
+import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
+import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function AdminDeliveriesPage() {
   const { deliveries, search, setSearch } = useDeliveryStore();
+  const drivers = useDriverStore((state) => state.drivers);
   const orders = useOrderStore((state) => state.orders);
+  const routes = useRouteStore((state) => state.routes);
   const shops = useShopStore((state) => state.shops);
   const filteredDeliveries = useMemo(
     () => deliveries.filter((delivery) => delivery.routeId.toLowerCase().includes(search.toLowerCase())),
     [deliveries, search],
   );
+
+  function driverNameById(driverId?: string) {
+    if (!driverId) return "Unassigned";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "Unassigned";
+  }
+
+  function routeNameById(routeId: string) {
+    return routes.find((route) => route.routeId === routeId)?.name ?? routeId;
+  }
 
   return (
     <AdminShell description="Simple card monitoring" title="Deliveries">
@@ -41,7 +55,7 @@ export default function AdminDeliveriesPage() {
                   <div>
                     <p className="text-sm font-black text-blue-700">{order.orderId}</p>
                     <h3 className="mt-1 text-lg font-black">{shops.find((shop) => shop.shopId === order.shopId)?.name ?? order.shopId}</h3>
-                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{order.assignedDriverId} - {order.routeId}</p>
+                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{driverNameById(order.assignedDriverId)} - {routeNameById(order.routeId)}</p>
                   </div>
                   <StatusBadge status={order.status} />
                 </div>
@@ -65,8 +79,8 @@ export default function AdminDeliveriesPage() {
             <article className="rounded-2xl border border-dairy-line p-4" key={delivery.deliveryId}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-lg font-black">{delivery.routeId}</p>
-                  <p className="mt-1 text-sm font-semibold text-dairy-muted">{delivery.driverId}</p>
+                  <p className="text-lg font-black">{routeNameById(delivery.routeId)}</p>
+                  <p className="mt-1 text-sm font-semibold text-dairy-muted">{driverNameById(delivery.driverId)}</p>
                 </div>
                 <StatusBadge status={delivery.status} />
               </div>

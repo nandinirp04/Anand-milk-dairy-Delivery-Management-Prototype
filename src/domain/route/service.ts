@@ -16,6 +16,7 @@ export function createRoute(input: RouteInput, routeId = createRouteId()): Deliv
     routeId,
     name: input.name,
     driverId: input.driverId,
+    shops: input.shops ?? [],
     stops: [],
     status: "Pending",
     progress: 0,
@@ -62,6 +63,7 @@ export function recalcRouteMetrics(route: DeliveryRoute, allStops: DeliveryStop[
     route: {
       ...route,
       stops: routeStops.sort((a, b) => a.sequence - b.sequence).map((stop) => stop.stopId),
+      shops: routeStops.sort((a, b) => a.sequence - b.sequence).map((stop) => stop.shopId),
       progress,
       status: routeStatusFromProgress(progress),
       totalDistanceKm: calculateRouteMetrics(routeStops, shops).totalDistanceKm,

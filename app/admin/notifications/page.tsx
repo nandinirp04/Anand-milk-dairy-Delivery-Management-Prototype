@@ -3,8 +3,11 @@
 import { Bell, Trash2 } from "lucide-react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { FilterDropdown } from "@/app/components/ui/FilterDropdown";
+import { useDriverStore } from "@/app/store/useDriverStore";
 import { useNotificationStore } from "@/app/store/useNotificationStore";
+import { useRouteStore } from "@/app/store/useRouteStore";
 import type { NotificationType } from "@/app/types";
+import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 const toneClass: Record<NotificationType, string> = {
   info: "border-blue-200 bg-blue-50 text-blue-700",
@@ -14,9 +17,21 @@ const toneClass: Record<NotificationType, string> = {
 
 export default function AdminNotificationsPage() {
   const { notifications, typeFilter, setTypeFilter, clearNotifications } = useNotificationStore();
+  const drivers = useDriverStore((state) => state.drivers);
+  const routes = useRouteStore((state) => state.routes);
   const filteredNotifications = notifications.filter(
     (notification) => typeFilter === "All" || notification.type === typeFilter,
   );
+
+  function driverNameById(driverId?: string) {
+    if (!driverId) return "";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "";
+  }
+
+  function routeNameById(routeId?: string) {
+    if (!routeId) return "";
+    return routes.find((route) => route.routeId === routeId)?.name ?? routeId;
+  }
 
   return (
     <AdminShell description="Review system activity" title="Notifications">
@@ -44,7 +59,7 @@ export default function AdminNotificationsPage() {
               <span className="text-xs font-semibold text-dairy-muted">{notification.createdAt}</span>
             </div>
             <p className="mt-3 font-semibold">{notification.message}</p>
-            <p className="mt-1 text-sm text-dairy-muted">{[notification.driverId, notification.routeId, notification.stopId].filter(Boolean).join(" - ")}</p>
+            <p className="mt-1 text-sm text-dairy-muted">{[driverNameById(notification.driverId), routeNameById(notification.routeId), notification.stopId].filter(Boolean).join(" - ")}</p>
           </article>
         ))}
       </section>

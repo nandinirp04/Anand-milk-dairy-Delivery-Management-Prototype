@@ -34,7 +34,7 @@ export function MobileSidebar({
   const isAdmin = pathname.startsWith("/admin");
   const profileTitle = isAdmin ? "Admin Profile" : "Driver Profile";
   const profileName = isAdmin ? "Admin" : driver?.name ?? "Driver";
-  const profileMeta = isAdmin ? "Anand Milk Dairy" : driver?.phone ?? driver?.driverId ?? "Driver Panel";
+  const profileMeta = isAdmin ? "Anand Milk Dairy" : driver?.phone ?? "Driver Panel";
   const orderedItems = [...items].sort((a, b) => {
     if (a.label === "Profile") return -1;
     if (b.label === "Profile") return 1;

@@ -14,6 +14,9 @@ export type ApiRoute = {
   driverId?: string;
   driverName?: string;
   assignedDriverName?: string;
+  shops?: string[];
+  stops?: string[];
+  status?: string;
   createdAt?: string;
 };
 
@@ -26,10 +29,15 @@ export type ApiShop = {
   owner?: string;
   address?: string;
   phone?: string;
+  contactNumber?: string;
   routeId?: string;
   routeNumber?: string;
   routeName?: string;
   googleMapUrl?: string;
+  mapUrl?: string;
+  status?: string;
+  dailyDemandLiters?: number;
+  milkRequirement?: number;
   createdAt?: string;
 };
 
@@ -40,9 +48,11 @@ export type CreateShopPayload = {
   phone: string;
   routeId: string;
   googleMapUrl: string;
+  dailyDemandLiters: number;
 };
 
 export type CreateRoutePayload = {
   routeName: string;
   driverId: string;
+  shopIds: string[];
 };

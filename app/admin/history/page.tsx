@@ -7,6 +7,8 @@ import { BackButton } from "@/app/components/ui/BackButton";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useHistoryStore } from "@/app/store/useHistoryStore";
+import { useRouteStore } from "@/app/store/useRouteStore";
+import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function AdminHistoryPage() {
   const today = new Date().toISOString().slice(0, 10);
@@ -14,9 +16,19 @@ export default function AdminHistoryPage() {
   const [filter, setFilter] = useState<"day" | "month">("day");
   const drivers = useDriverStore((state) => state.drivers);
   const sessions = useHistoryStore((state) => state.sessions);
+  const routes = useRouteStore((state) => state.routes);
   const visibleSessions = sessions.filter((session) =>
     filter === "day" ? session.date === today : session.date.startsWith(month),
   );
+
+  function driverNameById(driverId?: string) {
+    if (!driverId) return "Unassigned";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "Unassigned";
+  }
+
+  function routeNameById(routeId: string) {
+    return routes.find((route) => route.routeId === routeId)?.name ?? routeId;
+  }
 
   return (
     <AdminShell description="Daily and monthly delivery records" title="History">
@@ -51,9 +63,9 @@ export default function AdminHistoryPage() {
                   <div>
                     <p className="text-sm font-black text-blue-700">{session.date}</p>
                     <h3 className="mt-1 text-xl font-black">
-                      {drivers.find((driver) => driver.driverId === session.driverId)?.name ?? session.driverId}
+                      {driverNameById(session.driverId)}
                     </h3>
-                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{session.routeId}</p>
+                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{routeNameById(session.routeId)}</p>
                   </div>
                   <StatusBadge status={session.status} />
                 </div>

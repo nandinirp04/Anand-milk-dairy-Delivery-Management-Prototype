@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShopStore } from "@/app/store/useShopStore";
+import { anandLassiRoutes, anandLassiStops } from "@/src/lib/anand-lassi-seed-data";
 import { routeService } from "@/src/domain/route/service";
 import type { DeliveryRoute, DeliveryStop, RouteInput, StopInput, StopStatus } from "@/src/domain/types";
 
@@ -26,11 +27,23 @@ function recalculateRoute(route: DeliveryRoute, stops: DeliveryStop[]): Delivery
   return routeService.recalcRouteMetrics(route, stops, useShopStore.getState().shops).route;
 }
 
+function mergeRoutes(savedRoutes?: DeliveryRoute[]) {
+  const routesById = new Map(anandLassiRoutes.map((route) => [route.routeId, route]));
+  savedRoutes?.forEach((route) => routesById.set(route.routeId, route));
+  return Array.from(routesById.values());
+}
+
+function mergeStops(savedStops?: DeliveryStop[]) {
+  const stopsById = new Map(anandLassiStops.map((stop) => [stop.stopId, stop]));
+  savedStops?.forEach((stop) => stopsById.set(stop.stopId, stop));
+  return Array.from(stopsById.values());
+}
+
 export const useRouteStore = create<RouteStore>()(
   persist(
     (set) => ({
-      routes: [],
-      stops: [],
+      routes: anandLassiRoutes,
+      stops: anandLassiStops,
       search: "",
       setSearch: (search) => set({ search }),
       addRoute: (route) => {
@@ -148,6 +161,15 @@ export const useRouteStore = create<RouteStore>()(
         routes: state.routes,
         stops: state.stops,
       }),
+      merge: (persistedState, currentState) => {
+        const savedState = persistedState as Partial<RouteStore> | undefined;
+        return {
+          ...currentState,
+          ...savedState,
+          routes: mergeRoutes(savedState?.routes),
+          stops: mergeStops(savedState?.stops),
+        };
+      },
     },
   ),
 );

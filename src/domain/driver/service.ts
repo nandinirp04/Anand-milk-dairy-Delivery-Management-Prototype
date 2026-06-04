@@ -9,7 +9,7 @@ export function createDriver(input: DriverInput, driverId = createDriverId()): D
   return {
     ...input,
     username,
-    password: input.password || `@${username}`,
+    password: input.password || "123456",
     driverId,
     assignedRoutes: [],
   };

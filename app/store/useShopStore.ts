@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { anandLassiShops } from "@/src/lib/anand-lassi-seed-data";
 import { shopService } from "@/src/domain/shop/service";
 import type { DutyStatus, Shop, ShopInput } from "@/src/domain/types";
 
@@ -17,10 +18,20 @@ type ShopStore = {
   deleteShop: (shopId: string) => void;
 };
 
+function mergeShops(savedShops?: Shop[]) {
+  const normalizeShop = (shop: Shop): Shop => ({
+    ...shop,
+    mapUrl: shop.mapUrl ?? shop.googleMapUrl,
+  });
+  const shopsById = new Map(anandLassiShops.map((shop) => [shop.shopId, normalizeShop(shop)]));
+  savedShops?.forEach((shop) => shopsById.set(shop.shopId, normalizeShop(shop)));
+  return Array.from(shopsById.values());
+}
+
 export const useShopStore = create<ShopStore>()(
   persist(
     (set) => ({
-      shops: [],
+      shops: anandLassiShops,
       search: "",
       statusFilter: "All",
       setSearch: (search) => set({ search }),
@@ -50,6 +61,14 @@ export const useShopStore = create<ShopStore>()(
     {
       name: "anand-dairy-shops",
       partialize: (state) => ({ shops: state.shops }),
+      merge: (persistedState, currentState) => {
+        const savedState = persistedState as Partial<ShopStore> | undefined;
+        return {
+          ...currentState,
+          ...savedState,
+          shops: mergeShops(savedState?.shops),
+        };
+      },
     },
   ),
 );

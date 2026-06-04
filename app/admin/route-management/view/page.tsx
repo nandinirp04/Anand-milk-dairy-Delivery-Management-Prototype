@@ -4,24 +4,33 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { RouteManagementCard } from "@/app/components/admin/RouteManagementCard";
-import { routeId, routeName, shopId, shopName } from "@/app/components/admin/management-utils";
+import { routeId, routeName, routeShopIds, shopId, shopName } from "@/app/components/admin/management-utils";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { deleteRouteWorkflow } from "@/src/application/workflows/admin-workflow";
+import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function ViewRoutesPage() {
   const [search, setSearch] = useState("");
   const [selectedRouteId, setSelectedRouteId] = useState("");
   const drivers = useDriverStore((state) => state.drivers);
   const savedRoutes = useRouteStore((state) => state.routes);
+  const stops = useRouteStore((state) => state.stops);
   const savedShops = useShopStore((state) => state.shops);
   const routes = savedRoutes;
   const shops = savedShops;
 
   function assignedDriverName(driverId?: string) {
     if (!driverId) return "";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "";
+  }
+
+  function shopsForRoute(route: (typeof routes)[number]) {
+    const currentRouteId = routeId(route);
+    const explicitShopIds = new Set(routeShopIds(route));
+    const stopShopIds = new Set(stops.filter((stop) => stop.routeId === currentRouteId).map((stop) => stop.shopId));
+    return shops.filter((shop) => shop.routeId === currentRouteId || explicitShopIds.has(shopId(shop)) || stopShopIds.has(shopId(shop)));
   }
 
   const filteredRoutes = useMemo(() => {
@@ -33,14 +42,15 @@ export default function ViewRoutesPage() {
             routeName(route),
             "driverName" in route ? route.driverName : "",
             assignedDriverName(route.driverId),
+            ...shopsForRoute(route).map((shop) => shopName(shop)),
           ]
             .filter(Boolean)
             .some((value) => String(value).toLowerCase().includes(term)),
     );
-  }, [drivers, routes, search]);
+  }, [drivers, routes, search, shops, stops]);
 
   const selectedRoute = filteredRoutes.find((route) => routeId(route) === selectedRouteId) ?? filteredRoutes[0];
-  const selectedRouteShops = selectedRoute ? shops.filter((shop) => shop.routeId === routeId(selectedRoute)) : [];
+  const selectedRouteShops = selectedRoute ? shopsForRoute(selectedRoute) : [];
 
   return (
     <AdminShell description="Manage routes, drivers and shop coverage" title="View Routes">
@@ -67,6 +77,7 @@ export default function ViewRoutesPage() {
                   key={routeId(route)}
                   route={route}
                   driverName={assignedDriverName(route.driverId)}
+                  routeShops={shopsForRoute(route)}
                   selected={selectedRoute ? routeId(selectedRoute) === routeId(route) : false}
                   onSelect={() => setSelectedRouteId(routeId(route))}
                   onDelete={() => {
@@ -90,6 +101,9 @@ export default function ViewRoutesPage() {
                     {shopName(shop)}
                   </li>
                 ))}
+                {!selectedRouteShops.length ? (
+                  <li className="rounded-lg bg-dairy-wash px-3 py-2">No shops assigned</li>
+                ) : null}
               </ul>
             </section>
           </aside>

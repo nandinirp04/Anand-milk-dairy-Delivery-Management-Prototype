@@ -12,6 +12,7 @@ import { useOrderStore } from "@/app/store/useOrderStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { getAdminStats } from "@/app/utils/metrics";
+import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function AdminDashboardPage() {
   const drivers = useDriverStore((state) => state.drivers);
@@ -21,6 +22,11 @@ export default function AdminDashboardPage() {
   const shops = useShopStore((state) => state.shops);
   const stats = getAdminStats(drivers, routes, deliveries);
   const pendingOrders = orders.filter((order) => order.status !== "Completed").length;
+
+  function driverNameById(driverId?: string) {
+    if (!driverId) return "Unassigned";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "Unassigned";
+  }
 
   return (
     <AdminShell description="Simple daily control room" title="Admin Dashboard">
@@ -47,7 +53,7 @@ export default function AdminDashboardPage() {
                   <div>
                     <p className="text-base font-black">{route.name}</p>
                     <p className="mt-1 text-sm font-semibold text-dairy-muted">
-                      {drivers.find((driver) => driver.driverId === route.driverId)?.name ?? route.driverId}
+                      {driverNameById(route.driverId)}
                     </p>
                   </div>
                   <StatusBadge status={route.status} />

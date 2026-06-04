@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Save, Store } from "lucide-react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { FormField, inputClassName } from "@/app/components/admin/FormField";
-import { ownerName, routeId, routeName, shopId, shopMapUrl, shopName } from "@/app/components/admin/management-utils";
+import { ownerName, routeId, routeName, shopContactNumber, shopDailyDemandLiters, shopId, shopMapUrl, shopName } from "@/app/components/admin/management-utils";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import type { CreateShopPayload } from "@/app/types/admin-management";
@@ -20,6 +20,7 @@ const initialForm: CreateShopPayload = {
   phone: "",
   routeId: "",
   googleMapUrl: "",
+  dailyDemandLiters: 25,
 };
 
 export default function CreateShopPage() {
@@ -51,9 +52,10 @@ export default function CreateShopPage() {
       shopName: shopName(editingShop),
       ownerName: ownerName(editingShop),
       address: editingShop.address ?? "",
-      phone: editingShop.phone ?? "",
+      phone: shopContactNumber(editingShop),
       routeId: editingShop.routeId ?? "",
       googleMapUrl: shopMapUrl(editingShop),
+      dailyDemandLiters: shopDailyDemandLiters(editingShop) || 25,
     });
   }, [editingShop]);
 
@@ -66,11 +68,11 @@ export default function CreateShopPage() {
   function validate() {
     const nextErrors: FormErrors = {};
     if (!form.shopName.trim()) nextErrors.shopName = "Shop name is required";
-    if (!form.ownerName.trim()) nextErrors.ownerName = "Owner name is required";
-    if (!form.address.trim()) nextErrors.address = "Address is required";
-    if (!/^[0-9+\-\s]{8,15}$/.test(form.phone.trim())) nextErrors.phone = "Enter a valid contact number";
     if (!form.routeId) nextErrors.routeId = "Select a route";
-    if (!form.googleMapUrl.trim()) nextErrors.googleMapUrl = "Google Maps link is required";
+    if (!form.address.trim() && !form.googleMapUrl.trim()) {
+      nextErrors.address = "Enter an address or Google Maps link";
+      nextErrors.googleMapUrl = "Enter an address or Google Maps link";
+    }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -78,20 +80,24 @@ export default function CreateShopPage() {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!validate()) return;
+    const addressOrMap = form.address.trim() || form.googleMapUrl.trim();
+    const dailyDemandLiters = form.dailyDemandLiters || 25;
+    const orderItems = [{ name: "Lassi", qty: dailyDemandLiters, unit: "L" }];
     if (editId) {
       const nextShop: Shop = {
         shopId: editId,
         name: form.shopName.trim(),
-        owner: form.ownerName.trim(),
+        owner: form.ownerName.trim() || "Anand Lassi Owner",
         address: form.address.trim(),
-        location: form.address.trim(),
+        location: addressOrMap,
         googleMapUrl: form.googleMapUrl.trim(),
-        phone: form.phone.trim(),
+        mapUrl: form.googleMapUrl.trim(),
+        phone: form.phone.trim() || "+91 98765 43210",
         routeId: form.routeId,
         lat: editingShop && "lat" in editingShop ? editingShop.lat : 21.1702,
         lng: editingShop && "lng" in editingShop ? editingShop.lng : 72.8311,
-        milkRequirement: editingShop && "milkRequirement" in editingShop ? editingShop.milkRequirement : 20,
-        orderItems: editingShop && "orderItems" in editingShop ? editingShop.orderItems : [{ name: "Milk Packet", qty: 20, unit: "L" }],
+        milkRequirement: dailyDemandLiters,
+        orderItems,
         status: editingShop && "status" in editingShop ? editingShop.status : "Active",
       };
       upsertShop(nextShop);
@@ -111,20 +117,22 @@ export default function CreateShopPage() {
     }
     const shopId = createShopWorkflow({
       name: form.shopName.trim(),
-      owner: form.ownerName.trim(),
+      owner: form.ownerName.trim() || "Anand Lassi Owner",
       address: form.address.trim(),
-      location: form.address.trim(),
+      location: addressOrMap,
       googleMapUrl: form.googleMapUrl.trim(),
-      phone: form.phone.trim(),
+      mapUrl: form.googleMapUrl.trim(),
+      phone: form.phone.trim() || "+91 98765 43210",
       routeId: form.routeId,
-      milkRequirement: 20,
+      milkRequirement: dailyDemandLiters,
+      orderItems,
       status: "Active",
     });
     if (shopId) {
       addStopWorkflow(form.routeId, {
         shopId,
-        quantity: 20,
-        items: [{ name: "Milk Packet", qty: 20, unit: "L" }],
+        quantity: dailyDemandLiters,
+        items: orderItems,
       });
     }
     setMessage(shopId ? "Shop saved. It is now visible on View Shops." : "Could not save shop. Check the required fields.");
@@ -183,6 +191,7 @@ export default function CreateShopPage() {
               <p><span className="font-black text-dairy-ink">Shop:</span> <span className="font-semibold text-dairy-muted">{form.shopName || "Not entered"}</span></p>
               <p><span className="font-black text-dairy-ink">Owner:</span> <span className="font-semibold text-dairy-muted">{form.ownerName || "Not entered"}</span></p>
               <p><span className="font-black text-dairy-ink">Route:</span> <span className="font-semibold text-dairy-muted">{selectedRoute ? routeName(selectedRoute) : "No route selected"}</span></p>
+              <p><span className="font-black text-dairy-ink">Daily demand:</span> <span className="font-semibold text-dairy-muted">{form.dailyDemandLiters || 25} L</span></p>
               <p><span className="font-black text-dairy-ink">Status:</span> <span className="font-semibold text-dairy-muted">{editId ? "Editing" : hasSummary ? "Draft" : "Waiting for details"}</span></p>
             </div>
           </section>

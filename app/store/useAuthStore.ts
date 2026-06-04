@@ -45,22 +45,13 @@ export const useAuthStore = create<AuthState>()(
         const normalizedPassword = password.trim();
         const driver = useDriverStore.getState().drivers.find((item) => {
           return (
-            item.driverId === username.trim() ||
-            normalizeLoginValue(item.username) === normalizedUsername ||
             normalizeLoginValue(item.name) === normalizedUsername ||
             compactLoginValue(item.name) === compactUsername
           );
         });
 
         if (!driver) return false;
-        const driverNamePassword = `@${compactLoginValue(driver.name)}`;
-        if (
-          driver.password !== normalizedPassword &&
-          `@${driver.username}` !== normalizedPassword &&
-          driverNamePassword !== normalizedPassword
-        ) {
-          return false;
-        }
+        if (normalizedPassword !== "123456") return false;
 
         set({ role: "driver", driverId: driver.driverId });
         return true;

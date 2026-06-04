@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { anandLassiDrivers } from "@/src/lib/anand-lassi-seed-data";
 import { driverService } from "@/src/domain/driver/service";
 import type { Driver, DriverInput, DutyStatus } from "@/src/domain/types";
 
@@ -22,10 +23,16 @@ type DriverStore = {
   endDuty: (driverId: string) => void;
 };
 
+function mergeDrivers(savedDrivers?: Driver[]) {
+  const driversById = new Map(anandLassiDrivers.map((driver) => [driver.driverId, driver]));
+  savedDrivers?.forEach((driver) => driversById.set(driver.driverId, driver));
+  return Array.from(driversById.values());
+}
+
 export const useDriverStore = create<DriverStore>()(
   persist(
     (set) => ({
-      drivers: [],
+      drivers: anandLassiDrivers,
       search: "",
       statusFilter: "All",
       selectedDriverId: "",
@@ -87,6 +94,15 @@ export const useDriverStore = create<DriverStore>()(
         drivers: state.drivers,
         selectedDriverId: state.selectedDriverId,
       }),
+      merge: (persistedState, currentState) => {
+        const savedState = persistedState as Partial<DriverStore> | undefined;
+        return {
+          ...currentState,
+          ...savedState,
+          drivers: mergeDrivers(savedState?.drivers),
+          selectedDriverId: savedState?.selectedDriverId || currentState.selectedDriverId,
+        };
+      },
     },
   ),
 );
