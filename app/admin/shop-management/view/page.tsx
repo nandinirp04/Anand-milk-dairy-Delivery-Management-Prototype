@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { ownerName, routeId, routeLabelForShop, routeName, routeShopIds, shopId, shopName } from "@/app/components/admin/management-utils";
 import { ShopManagementCard } from "@/app/components/admin/ShopManagementCard";
-import { deleteShopWorkflow } from "@/src/application/workflows/admin-workflow";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 
@@ -63,12 +62,7 @@ export default function ViewShopsPage() {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <section className="grid gap-3 md:grid-cols-2">
             {filteredShops.map((shop) => (
-              <ShopManagementCard
-                key={shopId(shop)}
-                shop={shop}
-                routes={routes}
-                onDelete={() => deleteShopWorkflow(shopId(shop))}
-              />
+              <ShopManagementCard key={shopId(shop)} shop={shop} />
             ))}
           </section>
 

@@ -40,6 +40,21 @@ export function shopContactNumber(shop: ApiShop) {
   return shop.contactNumber ?? shop.phone ?? "";
 }
 
+export function shopDisplayAddress(shop: ApiShop) {
+  const address = (shop.address ?? "").trim();
+  if (!address) return address;
+
+  const name = shopName(shop).trim();
+  if (!name) return address;
+
+  const stripped = address.replace(new RegExp(`^${escapeRegExp(name)}\\s*,\\s*`, "i"), "").trim();
+  return stripped || address;
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function shopMapUrl(shop: ApiShop) {
   const location = "location" in shop && typeof shop.location === "string" ? shop.location : "";
   const directUrl = shop.mapUrl ?? shop.googleMapUrl;
