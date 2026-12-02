@@ -7,8 +7,6 @@ export const routeWithStops = {
     select: {
       id: true,
       shopId: true,
-      quantity: true,
-      items: true,
       status: true,
       sequence: true,
       etaMinutes: true,
@@ -34,8 +32,6 @@ export function serializeRoute(
       stopId: stop.id,
       routeId: route.id,
       shopId: stop.shopId,
-      quantity: stop.quantity,
-      items: stop.items,
       status: stop.status,
       sequence: stop.sequence,
       etaMinutes: stop.etaMinutes,
@@ -59,7 +55,6 @@ export function serializeShop(shop: {
   mapUrl: string | null;
   latitude: number | null;
   longitude: number | null;
-  dailyDemandLiters: number;
   status: "Active" | "Inactive";
   routeId: string | null;
 }) {
@@ -76,11 +71,8 @@ export function serializeShop(shop: {
     location: shop.address,
     googleMapUrl: shop.googleMapUrl,
     mapUrl: shop.mapUrl,
-    lat: shop.latitude ?? 0,
-    lng: shop.longitude ?? 0,
-    milkRequirement: shop.dailyDemandLiters,
-    dailyDemandLiters: shop.dailyDemandLiters,
-    orderItems: [],
+    lat: shop.latitude,
+    lng: shop.longitude,
     status: shop.status,
     routeId: shop.routeId,
   };

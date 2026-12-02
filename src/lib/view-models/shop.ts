@@ -4,7 +4,6 @@ export type ShopCardVM = {
   shopId: string;
   name: string;
   location: string;
-  milkRequirement: number;
   status: Shop["status"];
   routeLabels: string[];
 };
@@ -26,7 +25,6 @@ export function mapShopToCard({
     shopId: shop.shopId,
     name: shop.name,
     location: shop.location,
-    milkRequirement: shop.milkRequirement,
     status: shop.status,
     routeLabels: routes.filter((route) => routeIds.has(route.routeId)).map((route) => route.name),
   };

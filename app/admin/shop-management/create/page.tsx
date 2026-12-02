@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Save, Store } from "lucide-react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { FormField, inputClassName } from "@/app/components/admin/FormField";
-import { ownerName, routeId, routeName, shopContactNumber, shopDailyDemandLiters, shopId, shopMapUrl, shopName } from "@/app/components/admin/management-utils";
+import { ownerName, routeId, routeName, shopContactNumber, shopId, shopMapUrl, shopName } from "@/app/components/admin/management-utils";
 import { useShopStore } from "@/app/store/useShopStore";
 import type { CreateShopPayload } from "@/app/types/admin-management";
 import { useRouteStore } from "@/app/store/useRouteStore";
@@ -19,7 +19,6 @@ const initialForm: CreateShopPayload = {
   phone: "",
   routeId: "",
   googleMapUrl: "",
-  dailyDemandLiters: 25,
 };
 
 export default function CreateShopPage() {
@@ -58,7 +57,6 @@ export default function CreateShopPage() {
       phone: shopContactNumber(editingShop),
       routeId: editingShop.routeId ?? "",
       googleMapUrl: shopMapUrl(editingShop),
-      dailyDemandLiters: shopDailyDemandLiters(editingShop) || 25,
     });
   }, [editingShop]);
 
@@ -71,6 +69,8 @@ export default function CreateShopPage() {
   function validate() {
     const nextErrors: FormErrors = {};
     if (!form.shopName.trim()) nextErrors.shopName = "Shop name is required";
+    if (!form.ownerName.trim()) nextErrors.ownerName = "Owner name is required";
+    if (!form.phone.trim()) nextErrors.phone = "Contact number is required";
     if (!form.routeId) nextErrors.routeId = "Select a route";
     if (!form.address.trim() && !form.googleMapUrl.trim()) {
       nextErrors.address = "Enter an address or Google Maps link";
@@ -162,7 +162,6 @@ export default function CreateShopPage() {
               <p><span className="font-black text-dairy-ink">Shop:</span> <span className="font-semibold text-dairy-muted">{form.shopName || "Not entered"}</span></p>
               <p><span className="font-black text-dairy-ink">Owner:</span> <span className="font-semibold text-dairy-muted">{form.ownerName || "Not entered"}</span></p>
               <p><span className="font-black text-dairy-ink">Route:</span> <span className="font-semibold text-dairy-muted">{selectedRoute ? routeName(selectedRoute) : "No route selected"}</span></p>
-              <p><span className="font-black text-dairy-ink">Daily demand:</span> <span className="font-semibold text-dairy-muted">{form.dailyDemandLiters || 25} L</span></p>
               <p><span className="font-black text-dairy-ink">Status:</span> <span className="font-semibold text-dairy-muted">{editId ? "Editing" : hasSummary ? "Draft" : "Waiting for details"}</span></p>
             </div>
           </section>

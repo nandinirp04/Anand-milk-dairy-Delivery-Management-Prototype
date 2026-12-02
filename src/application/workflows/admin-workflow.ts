@@ -75,7 +75,7 @@ export function deleteRouteWorkflow(routeId: string) {
 }
 
 export function addStopWorkflow(routeId: string, input: StopInput) {
-  if (!routeId || !input.shopId || input.quantity <= 0) return "";
+  if (!routeId || !input.shopId) return "";
 
   const routeStore = useRouteStore.getState();
   const stopId = routeStore.addStop(routeId, input);
@@ -87,12 +87,11 @@ export function addStopWorkflow(routeId: string, input: StopInput) {
       stopId,
       routeId,
       assignedDriverId: route.driverId,
-      items: input.items ?? [],
     });
     useDeliveryStore.getState().upsertDeliveryFromRoute(route, useRouteStore.getState().stops);
     useNotificationStore.getState().addNotification({
       type: "info",
-      message: `Order ${stopId} assigned`,
+      message: `Stop ${stopId} assigned`,
       driverId: route.driverId,
       routeId,
       stopId,

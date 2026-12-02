@@ -67,10 +67,6 @@ export function shopStatusLabel(shop: ApiShop) {
   return shop.status ?? "Active";
 }
 
-export function shopDailyDemandLiters(shop: ApiShop) {
-  return shop.dailyDemandLiters ?? shop.milkRequirement ?? 0;
-}
-
 export function routeLabelForShop(shop: ApiShop, routes: ApiRoute[]) {
   const route = routes.find((item) => routeId(item) === shop.routeId);
   return shop.routeNumber ?? shop.routeName ?? (route ? routeName(route) : "No route");

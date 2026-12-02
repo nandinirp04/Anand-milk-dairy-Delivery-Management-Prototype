@@ -12,7 +12,6 @@ import { useDriverStore } from "@/app/store/useDriverStore";
 import { useOrderStore } from "@/app/store/useOrderStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
-import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function AdminDeliveriesPage() {
   const { deliveries, search, setSearch } = useDeliveryStore();
@@ -27,7 +26,7 @@ export default function AdminDeliveriesPage() {
 
   function driverNameById(driverId?: string) {
     if (!driverId) return "Unassigned";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "Unassigned";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "Unassigned";
   }
 
   function routeNameById(routeId: string) {
@@ -41,6 +40,7 @@ export default function AdminDeliveriesPage() {
         {filteredDeliveries.map((delivery) => (
           <DeliveryCard delivery={delivery} key={delivery.deliveryId} />
         ))}
+        {!filteredDeliveries.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted lg:col-span-3">No delivery records are available. Delivery progress is not connected to the database yet.</p> : null}
       </section>
       <section className="mt-6 grid gap-5">
         <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
@@ -59,16 +59,9 @@ export default function AdminDeliveriesPage() {
                   </div>
                   <StatusBadge status={order.status} />
                 </div>
-                <div className="mt-3 grid gap-1.5 rounded-xl bg-dairy-wash p-3 text-sm font-semibold text-dairy-muted">
-                  {order.items.map((item, index) => (
-                    <div className="flex items-center justify-between gap-3" key={`${order.orderId}-${item.name}-${index}`}>
-                      <span>{item.name}</span>
-                      <span>{item.qty} {item.unit ?? ""}</span>
-                    </div>
-                  ))}
-                </div>
               </article>
             ))}
+            {!orders.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted">No order status records are available.</p> : null}
           </div>
         </article>
       </section>
@@ -89,6 +82,7 @@ export default function AdminDeliveriesPage() {
               </div>
             </article>
           ))}
+          {!filteredDeliveries.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2 xl:col-span-3">No saved delivery status records.</p> : null}
         </div>
       </article>
     </AdminShell>

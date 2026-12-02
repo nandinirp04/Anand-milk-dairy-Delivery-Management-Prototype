@@ -7,7 +7,8 @@ import { useDriverStore } from "@/app/store/useDriverStore";
 import { useNotificationStore } from "@/app/store/useNotificationStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import type { NotificationType } from "@/app/types";
-import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
+import { useEffect } from "react";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 
 const toneClass: Record<NotificationType, string> = {
   info: "border-blue-200 bg-blue-50 text-blue-700",
@@ -19,13 +20,16 @@ export default function AdminNotificationsPage() {
   const { notifications, typeFilter, setTypeFilter, clearNotifications } = useNotificationStore();
   const drivers = useDriverStore((state) => state.drivers);
   const routes = useRouteStore((state) => state.routes);
+  useEffect(() => {
+    void refreshAdminRouteData().catch(() => undefined);
+  }, []);
   const filteredNotifications = notifications.filter(
     (notification) => typeFilter === "All" || notification.type === typeFilter,
   );
 
   function driverNameById(driverId?: string) {
     if (!driverId) return "";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "";
   }
 
   function routeNameById(routeId?: string) {
@@ -62,6 +66,7 @@ export default function AdminNotificationsPage() {
             <p className="mt-1 text-sm text-dairy-muted">{[driverNameById(notification.driverId), routeNameById(notification.routeId), notification.stopId].filter(Boolean).join(" - ")}</p>
           </article>
         ))}
+        {!filteredNotifications.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted">No notifications recorded in this session. Notifications are not persisted to the database yet.</p> : null}
       </section>
     </AdminShell>
   );

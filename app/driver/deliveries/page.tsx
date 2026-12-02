@@ -104,7 +104,6 @@ export default function DriverDeliveriesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="mt-1 text-xl font-bold">{shop?.name ?? currentStop.shopId}</h3>
-                      <p className="mt-1 text-sm text-dairy-muted">{currentStop.quantity} total units</p>
                       <p className="mt-1 text-sm text-dairy-muted">{shopAddressLabel(shop)}{shop?.phone ? ` - ${shop.phone}` : ""}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -126,14 +125,6 @@ export default function DriverDeliveriesPage() {
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-sm font-bold">{order.orderId}</p>
                           <StatusBadge status={order.status} />
-                        </div>
-                        <div className="mt-2 grid gap-1.5">
-                          {order.items.map((item, index) => (
-                            <div className="flex items-center justify-between gap-3 text-sm" key={`${order.orderId}-${item.name}-${index}`}>
-                              <span className="font-semibold text-dairy-ink">{item.name}</span>
-                              <span className="font-bold text-dairy-muted">{item.qty} {item.unit ?? ""}</span>
-                            </div>
-                          ))}
                         </div>
                       </div>
                     ))}

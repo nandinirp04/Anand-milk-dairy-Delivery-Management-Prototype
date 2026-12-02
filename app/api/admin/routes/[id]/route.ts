@@ -48,8 +48,6 @@ export async function PUT(request: NextRequest, context: Context) {
         routeId: id,
         shopId: shop.id,
         sequence: (maxSequence._max.sequence ?? 0) + index + 1,
-        quantity: shop.dailyDemandLiters,
-        items: [],
       })),
     });
     return tx.route.findUniqueOrThrow({

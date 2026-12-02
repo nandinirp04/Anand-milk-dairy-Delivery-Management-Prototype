@@ -1,5 +1,4 @@
 import type { DutyStatus } from "@/src/domain/shared/status";
-import type { DeliveryOrderItem } from "@/src/domain/order/types";
 
 export type Shop = {
   shopId: string;
@@ -11,10 +10,8 @@ export type Shop = {
   owner: string;
   phone: string;
   routeId?: string;
-  lat: number;
-  lng: number;
-  milkRequirement: number;
-  orderItems: DeliveryOrderItem[];
+  lat: number | null;
+  lng: number | null;
   status: DutyStatus;
 };
 
@@ -27,9 +24,7 @@ export type ShopInput = {
   owner?: string;
   phone?: string;
   routeId?: string;
-  lat?: number;
-  lng?: number;
-  milkRequirement: number;
-  orderItems?: DeliveryOrderItem[];
+  lat?: number | null;
+  lng?: number | null;
   status: DutyStatus;
 };

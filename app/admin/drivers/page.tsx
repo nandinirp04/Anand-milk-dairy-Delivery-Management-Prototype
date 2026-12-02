@@ -2,12 +2,13 @@
 
 import { MapPinned, Phone, Plus, Trash2, User } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { Drawer } from "@/app/components/ui/Drawer";
 import { FilterDropdown } from "@/app/components/ui/FilterDropdown";
 import { SearchBar } from "@/app/components/ui/SearchBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import type { DutyStatus } from "@/app/types";
@@ -27,6 +28,11 @@ export default function AdminDriversPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [status, setStatus] = useState<DutyStatus>("Active");
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    void refreshAdminRouteData().catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Unable to load database records."));
+  }, []);
 
   const editingDriver = drivers.find((driver) => driver.driverId === editingDriverId);
   const viewedDriver = drivers.find((driver) => driver.driverId === viewedDriverId);
@@ -76,6 +82,8 @@ export default function AdminDriversPage() {
 
   return (
     <AdminShell description="Simple driver cards" title="Drivers">
+      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">Driver create, edit, delete, and assignment actions are not connected to database write APIs yet.</p>
+      {loadError ? <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
       <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
         <SearchBar onChange={setSearch} placeholder="Search drivers" value={search} />
         <FilterDropdown onChange={(value) => setStatusFilter(value as "All" | DutyStatus)} options={["All", "Active", "Inactive"]} value={statusFilter} />
@@ -149,6 +157,7 @@ export default function AdminDriversPage() {
             </div>
           </article>
         ))}
+        {!loadError && !filteredDrivers.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted">No drivers found in the database.</p> : null}
         </div>
       </section>
 

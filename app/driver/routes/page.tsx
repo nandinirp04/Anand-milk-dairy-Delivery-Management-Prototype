@@ -8,7 +8,6 @@ import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useAuthStore } from "@/app/store/useAuthStore";
 import { useDriverStore } from "@/app/store/useDriverStore";
-import { useOrderStore } from "@/app/store/useOrderStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { getDriverRoutes } from "@/src/lib/selectors";
@@ -40,7 +39,6 @@ export default function DriverRoutesPage() {
   const routes = useRouteStore((state) => state.routes);
   const stops = useRouteStore((state) => state.stops);
   const shops = useShopStore((state) => state.shops);
-  const orders = useOrderStore((state) => state.orders);
   const driver = drivers.find((item) => item.driverId === authDriverId) ?? drivers[0];
   const assignedRoutes = driver ? getDriverRoutes(routes, driver.driverId) : [];
   const route = assignedRoutes.find((item) => item.status !== "Completed") ?? assignedRoutes[0];
@@ -75,8 +73,6 @@ export default function DriverRoutesPage() {
         <div className="mt-4 grid gap-3">
           {routeStops.map((stop, index) => {
             const shop = shops.find((item) => item.shopId === stop.shopId);
-            const stopOrders = orders.filter((order) => order.stopId === stop.stopId);
-            const deliveryItems = stop.items?.length ? stop.items : stopOrders.flatMap((order) => order.items);
             const mapsUrl = shopMapUrl(shop);
 
             return (
@@ -95,18 +91,7 @@ export default function DriverRoutesPage() {
                     </div>
                     <StatusBadge status={stop.status} />
                   </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <div className="rounded-lg bg-dairy-wash p-2.5">
-                      <p className="text-xs font-black uppercase text-dairy-muted">Delivery items</p>
-                      <div className="mt-2 grid gap-1.5">
-                        {deliveryItems.map((item, itemIndex) => (
-                          <div className="flex items-center justify-between gap-3 text-sm" key={`${stop.stopId}-${item.name}-${itemIndex}`}>
-                            <span className="font-bold text-dairy-ink">{item.name}</span>
-                            <span className="font-black text-dairy-muted">{item.qty} {item.unit ?? ""}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="mt-3">
                     <a
                       aria-disabled={!mapsUrl}
                       className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-black text-dairy-ink hover:border-blue-300 hover:text-blue-700 aria-disabled:pointer-events-none aria-disabled:opacity-50"

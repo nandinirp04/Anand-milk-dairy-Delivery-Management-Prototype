@@ -7,6 +7,203 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  username     String?  @unique
+}
+
+model Driver {
+  id           String        @id
+  name         String
+  username     String?       @unique
+  phone        String        @unique
+  status       EntityStatus  @default(Inactive)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  passwordHash String?
+  isRegistered Boolean       @default(false)
+  lastLoginAt  DateTime?
+  DeliveryRun  DeliveryRun[]
+  routes       Route[]
+}
+
+model Route {
+  id                                    String        @id
+  name                                  String
+  driverId                              String
+  status                                RouteStatus   @default(Pending)
+  progress                              Float         @default(0)
+  totalDistanceKm                       Float         @default(0)
+  nextStopId                            String?
+  createdAt                             DateTime      @default(now())
+  updatedAt                             DateTime      @updatedAt
+  DeliveryRun                           DeliveryRun[]
+  driver                                Driver        @relation(fields: [driverId], references: [id])
+  RouteStop_Route_nextStopIdToRouteStop RouteStop?    @relation("Route_nextStopIdToRouteStop", fields: [nextStopId], references: [id])
+  stops                                 RouteStop[]
+  shops                                 Shop[]
+
+  @@index([driverId])
+}
+
+model Shop {
+  id           String         @id
+  name         String
+  owner        String
+  phone        String
+  address      String
+  googleMapUrl String?
+  mapUrl       String?
+  latitude     Float?
+  longitude    Float?
+  status       EntityStatus   @default(Active)
+  routeId      String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  DeliveryStop DeliveryStop[]
+  stops        RouteStop[]
+  route        Route?         @relation(fields: [routeId], references: [id])
+
+  @@index([routeId])
+  @@index([name])
+}
+
+model RouteStop {
+  id                                String         @id
+  routeId                           String
+  shopId                            String
+  sequence                          Int
+  status                            StopStatus     @default(Pending)
+  etaMinutes                        Int            @default(0)
+  distanceFromPreviousKm            Float          @default(0)
+  completedAt                       DateTime?
+  createdAt                         DateTime       @default(now())
+  updatedAt                         DateTime       @updatedAt
+  isActive                          Boolean        @default(true)
+  DeliveryStop                      DeliveryStop[]
+  Route_Route_nextStopIdToRouteStop Route[]        @relation("Route_nextStopIdToRouteStop")
+  route                             Route          @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  shop                              Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, sequence])
+  @@unique([routeId, shopId])
+  @@index([shopId])
+}
+
+model AppSetting {
+  id          String   @id
+  key         String   @unique
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+
+  @@index([key])
+}
+
+model DeliveryEvent {
+  id             String        @id
+  deliveryRunId  String
+  deliveryStopId String?
+  eventType      String
+  description    String?
+  createdAt      DateTime      @default(now())
+  DeliveryRun    DeliveryRun   @relation(fields: [deliveryRunId], references: [id], onDelete: Cascade)
+  DeliveryStop   DeliveryStop? @relation(fields: [deliveryStopId], references: [id])
+
+  @@index([createdAt])
+  @@index([deliveryRunId, createdAt])
+  @@index([deliveryRunId])
+  @@index([deliveryStopId])
+}
+
+model DeliveryRun {
+  id            String          @id
+  routeId       String
+  driverId      String
+  runDate       DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  status        String          @default("PENDING")
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now())
+  DeliveryEvent DeliveryEvent[]
+  Driver        Driver          @relation(fields: [driverId], references: [id])
+  Route         Route           @relation(fields: [routeId], references: [id])
+  DeliveryStop  DeliveryStop[]
+  Notification  Notification[]
+
+  @@index([driverId])
+  @@index([routeId])
+  @@index([runDate])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model DeliveryStop {
+  id            String          @id
+  deliveryRunId String
+  routeStopId   String
+  shopId        String
+  sequence      Int
+  status        String          @default("PENDING")
+  deliveredAt   DateTime?
+  failureReason String?
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now())
+  DeliveryEvent DeliveryEvent[]
+  DeliveryRun   DeliveryRun     @relation(fields: [deliveryRunId], references: [id], onDelete: Cascade)
+  RouteStop     RouteStop       @relation(fields: [routeStopId], references: [id])
+  Shop          Shop            @relation(fields: [shopId], references: [id])
+  Notification  Notification[]
+
+  @@unique([deliveryRunId, sequence], map: "DeliveryStop_run_sequence_key")
+  @@index([deliveryRunId])
+  @@index([routeStopId])
+  @@index([shopId])
+  @@index([status])
+}
+
+model Notification {
+  id            String        @id
+  title         String
+  message       String
+  type          String        @default("INFO")
+  isRead        Boolean       @default(false)
+  relatedRunId  String?
+  relatedStopId String?
+  createdAt     DateTime      @default(now())
+  DeliveryRun   DeliveryRun?  @relation(fields: [relatedRunId], references: [id])
+  DeliveryStop  DeliveryStop? @relation(fields: [relatedStopId], references: [id])
+
+  @@index([createdAt])
+  @@index([isRead])
+  @@index([relatedRunId])
+  @@index([relatedStopId])
+  @@index([type])
+}
+
+model UserSession {
+  id         String    @id
+  userType   String
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([expiresAt])
+  @@index([userId, userType])
+  @@index([userType, userId])
+}
+
 enum EntityStatus {
   Active
   Inactive
@@ -24,83 +221,28 @@ enum StopStatus {
   Cancelled
 }
 
-model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+enum DeliveryRunStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
 }
 
-model Driver {
-  id        String       @id
-  name      String
-  username  String?      @unique
-  phone     String
-  status    EntityStatus @default(Inactive)
-  routes    Route[]
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+enum DeliveryStopStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  SKIPPED
 }
 
-model Route {
-  id        String      @id
-  name      String
-  driverId  String
-  driver    Driver      @relation(fields: [driverId], references: [id], onDelete: Restrict)
-  shops     Shop[]
-  stops     RouteStop[]
-  status    RouteStatus @default(Pending)
-  progress  Float       @default(0)
-  totalDistanceKm Float @default(0)
-  nextStopId String?
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-
-  @@index([driverId])
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
 }
 
-model Shop {
-  id                String       @id
-  name              String
-  owner             String
-  phone             String
-  address           String
-  googleMapUrl      String?
-  mapUrl            String?
-  latitude          Float?
-  longitude         Float?
-  dailyDemandLiters Float        @default(25)
-  status            EntityStatus @default(Active)
-  routeId           String?
-  route             Route?       @relation(fields: [routeId], references: [id], onDelete: SetNull)
-  stops             RouteStop[]
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
-
-  @@index([routeId])
-  @@index([name])
-}
-
-model RouteStop {
-  id                    String    @id
-  routeId               String
-  shopId                String
-  sequence              Int
-  quantity              Float     @default(0)
-  items                 Json?
-  status                StopStatus @default(Pending)
-  etaMinutes            Int       @default(0)
-  distanceFromPreviousKm Float     @default(0)
-  completedAt           DateTime?
-  route                 Route     @relation(fields: [routeId], references: [id], onDelete: Cascade)
-  shop                  Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-
-  @@unique([routeId, sequence])
-  @@unique([routeId, shopId])
-  @@index([shopId])
+enum UserType {
+  ADMIN
+  DRIVER
 }

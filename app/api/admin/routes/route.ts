@@ -46,8 +46,6 @@ export async function POST(request: NextRequest) {
         routeId: id,
         shopId: shop.id,
         sequence: input.shopIds.indexOf(shop.id) + 1,
-        quantity: shop.dailyDemandLiters,
-        items: [],
       })),
     });
     return tx.route.findUniqueOrThrow({

@@ -36,8 +36,6 @@ export type ApiShop = {
   googleMapUrl?: string;
   mapUrl?: string;
   status?: string;
-  dailyDemandLiters?: number;
-  milkRequirement?: number;
   createdAt?: string;
 };
 
@@ -48,7 +46,6 @@ export type CreateShopPayload = {
   phone: string;
   routeId: string;
   googleMapUrl: string;
-  dailyDemandLiters: number;
 };
 
 export type CreateRoutePayload = {

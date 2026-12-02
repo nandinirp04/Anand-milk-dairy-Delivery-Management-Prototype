@@ -4,7 +4,7 @@ export type Driver = {
   driverId: string;
   name: string;
   username: string;
-  password: string;
+  password?: string;
   phone: string;
   status: DutyStatus;
   assignedRoutes: string[];

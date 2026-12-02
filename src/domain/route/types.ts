@@ -1,4 +1,3 @@
-import type { DeliveryOrderItem } from "@/src/domain/order/types";
 import type { RouteStatus, StopStatus } from "@/src/domain/shared/status";
 
 export type DeliveryRoute = {
@@ -17,8 +16,6 @@ export type DeliveryStop = {
   stopId: string;
   shopId: string;
   routeId: string;
-  quantity: number;
-  items?: DeliveryOrderItem[];
   status: StopStatus;
   sequence: number;
   etaMinutes: number;
@@ -34,6 +31,4 @@ export type RouteInput = {
 
 export type StopInput = {
   shopId: string;
-  quantity: number;
-  items?: DeliveryOrderItem[];
 };

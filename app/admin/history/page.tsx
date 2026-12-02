@@ -8,7 +8,6 @@ import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useHistoryStore } from "@/app/store/useHistoryStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
-import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
 
 export default function AdminHistoryPage() {
   const today = new Date().toISOString().slice(0, 10);
@@ -23,7 +22,7 @@ export default function AdminHistoryPage() {
 
   function driverNameById(driverId?: string) {
     if (!driverId) return "Unassigned";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "Unassigned";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "Unassigned";
   }
 
   function routeNameById(routeId: string) {
@@ -85,6 +84,7 @@ export default function AdminHistoryPage() {
                 </div>
               </article>
             ))}
+            {!visibleSessions.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted">No saved route sessions for this period. Route history is not persisted to the database yet.</p> : null}
           </div>
         </article>
       </section>

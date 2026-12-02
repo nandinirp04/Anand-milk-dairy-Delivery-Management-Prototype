@@ -6,7 +6,6 @@ import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useAuthStore } from "@/app/store/useAuthStore";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useHistoryStore } from "@/app/store/useHistoryStore";
-import { useOrderStore } from "@/app/store/useOrderStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import { endDutyWorkflow, startDutyWorkflow } from "@/src/application/workflows/driver-workflow";
@@ -49,7 +48,6 @@ export default function DriverDashboardPage() {
   const authDriverId = useAuthStore((state) => state.driverId);
   const drivers = useDriverStore((state) => state.drivers);
   const sessions = useHistoryStore((state) => state.sessions);
-  const orders = useOrderStore((state) => state.orders);
   const routes = useRouteStore((state) => state.routes);
   const stops = useRouteStore((state) => state.stops);
   const shops = useShopStore((state) => state.shops);
@@ -60,7 +58,6 @@ export default function DriverDashboardPage() {
   const routeStops = activeRoute ? getRouteStops(stops, activeRoute.routeId) : [];
   const currentStop = activeRoute ? getCurrentStop(stops, activeRoute.routeId) : undefined;
   const currentShop = shops.find((shop) => shop.shopId === currentStop?.shopId);
-  const currentOrders = currentStop ? orders.filter((order) => order.stopId === currentStop.stopId) : [];
   const currentSession = activeRoute
     ? sessions.find((session) => session.routeId === activeRoute.routeId && session.driverId === activeRoute.driverId && session.status === "Active")
     : undefined;
@@ -153,16 +150,6 @@ export default function DriverDashboardPage() {
                   </a>
                 </div>
 
-                <div className="mt-3 grid gap-2">
-                  {currentOrders.flatMap((order) =>
-                    order.items.map((item) => (
-                      <div className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2" key={`${order.orderId}-${item.name}`}>
-                        <span className="min-w-0 truncate text-sm font-black text-dairy-ink">{item.name}</span>
-                        <span className="shrink-0 rounded-full bg-dairy-wash px-2.5 py-1 text-xs font-black">{item.qty} {item.unit ?? ""}</span>
-                      </div>
-                    )),
-                  )}
-                </div>
               </>
             ) : (
               <p className="mt-2 rounded-lg bg-white p-3 text-sm font-bold text-dairy-muted">No delivery assigned.</p>

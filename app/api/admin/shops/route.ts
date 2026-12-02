@@ -13,16 +13,15 @@ function parseShopInput(value: unknown) {
   const rawMapUrl = typeof data.googleMapUrl === "string" ? data.googleMapUrl.trim() : "";
   if (rawMapUrl && !validMapUrl(rawMapUrl)) return null;
   if (!address && !rawMapUrl) return null;
-  const demand = Number(data.dailyDemandLiters ?? 25);
-  if (!Number.isFinite(demand) || demand <= 0) return null;
+  if (typeof data.ownerName !== "string" || !data.ownerName.trim()) return null;
+  if (typeof data.phone !== "string" || !data.phone.trim()) return null;
   return {
     name: data.shopName.trim(),
-    owner: typeof data.ownerName === "string" && data.ownerName.trim() ? data.ownerName.trim() : "Anand Lassi Owner",
-    phone: typeof data.phone === "string" && data.phone.trim() ? data.phone.trim() : "+91 98765 43210",
+    owner: data.ownerName.trim(),
+    phone: data.phone.trim(),
     address: address || rawMapUrl,
     mapUrl: validMapUrl(rawMapUrl),
     routeId: data.routeId,
-    dailyDemandLiters: demand,
   };
 }
 
@@ -35,7 +34,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const input = parseShopInput(await request.json().catch(() => null));
-  if (!input) return NextResponse.json({ error: "Enter a shop name, route, valid map link or address, and positive demand." }, { status: 400 });
+  if (!input) return NextResponse.json({ error: "Enter the shop name, owner, phone, route, address or map link." }, { status: 400 });
   const route = await prisma.route.findUnique({ where: { id: input.routeId }, select: { id: true } });
   if (!route) return NextResponse.json({ error: "Select an existing route." }, { status: 400 });
 
@@ -49,8 +48,6 @@ export async function POST(request: NextRequest) {
         routeId: route.id,
         shopId,
         sequence: (lastStop._max.sequence ?? 0) + 1,
-        quantity: input.dailyDemandLiters,
-        items: [],
       },
     });
     return shop;

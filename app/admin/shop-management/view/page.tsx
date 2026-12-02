@@ -13,13 +13,17 @@ export default function ViewShopsPage() {
   const [search, setSearch] = useState("");
   const [routeFilter, setRouteFilter] = useState("all");
   const [shareState, setShareState] = useState<"idle" | "shared" | "error">("idle");
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
   const savedRoutes = useRouteStore((state) => state.routes);
   const savedShops = useShopStore((state) => state.shops);
   const routes = savedRoutes;
   const shops = savedShops;
 
   useEffect(() => {
-    void refreshAdminRouteData().catch(() => undefined);
+    void refreshAdminRouteData()
+      .catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Unable to load saved shops."))
+      .finally(() => setLoading(false));
   }, []);
 
   async function shareShops() {
@@ -52,6 +56,7 @@ export default function ViewShopsPage() {
   return (
     <AdminShell description="Manage shops and route coverage" title="View Shops">
       <div className="grid gap-4">
+        {loadError ? <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
         <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_220px_auto_auto]">
           <label className="relative">
             <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-dairy-muted" size={18} />
@@ -75,7 +80,7 @@ export default function ViewShopsPage() {
             ))}
           </select>
           <div className="flex min-h-11 items-center rounded-xl bg-dairy-wash px-4 text-sm font-black text-dairy-ink">
-            Total shops: {filteredShops.length}
+            Total shops: {loading || loadError ? "—" : filteredShops.length}
           </div>
           <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-dairy-green px-4 text-sm font-black text-white hover:bg-emerald-700" onClick={shareShops} type="button">
             {shareState === "shared" ? <Check aria-hidden="true" size={17} /> : <Share2 aria-hidden="true" size={17} />}
@@ -89,6 +94,8 @@ export default function ViewShopsPage() {
             {filteredShops.map((shop) => (
               <ShopManagementCard key={shopId(shop)} shop={shop} />
             ))}
+            {loading ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2">Loading shops…</p> : null}
+            {!loading && !loadError && !filteredShops.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2">No shops found in the database.</p> : null}
           </section>
 
           <aside className="grid gap-4 xl:sticky xl:top-5 xl:self-start">

@@ -5,6 +5,7 @@ const AVERAGE_SPEED_KMPH = 30;
 const EARTH_RADIUS_KM = 6371;
 
 export function haversineDistanceKm(from: Pick<Shop, "lat" | "lng">, to: Pick<Shop, "lat" | "lng">) {
+  if (from.lat === null || from.lng === null || to.lat === null || to.lng === null) return 0;
   const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = toRadians(to.lat - from.lat);
   const dLng = toRadians(to.lng - from.lng);
