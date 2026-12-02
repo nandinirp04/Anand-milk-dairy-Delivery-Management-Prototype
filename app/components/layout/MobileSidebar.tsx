@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import { LogOut, User, X } from "lucide-react";
 import { useState } from "react";
@@ -54,7 +55,10 @@ export function MobileSidebar({
         <div className="fixed inset-0 z-50 bg-slate-950/30">
           <aside className="flex h-full w-80 max-w-[86vw] flex-col bg-white p-4 shadow-soft">
             <div className="flex items-center justify-between">
-              <p className="font-black">{title}</p>
+              <div className="flex min-w-0 items-center gap-2">
+                <Image alt="" aria-hidden="true" className="h-9 w-12 shrink-0 object-contain" height={1024} src="/images/anand-milk-dairy-logo.jpeg" width={1536} />
+                <p className="truncate font-black">{title}</p>
+              </div>
               <button className="flex h-9 w-9 items-center justify-center rounded-full bg-dairy-wash text-dairy-muted hover:text-dairy-ink" onClick={() => setOpen(false)} type="button">
                 <X aria-hidden="true" size={20} />
               </button>

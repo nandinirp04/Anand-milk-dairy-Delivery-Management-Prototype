@@ -1,15 +1,17 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { RouteManagementCard } from "@/app/components/admin/RouteManagementCard";
 import { routeId, routeName, routeShopIds, shopId, shopName } from "@/app/components/admin/management-utils";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
-import { deleteRouteWorkflow } from "@/src/application/workflows/admin-workflow";
+import { useOrderStore } from "@/app/store/useOrderStore";
+import { useDeliveryStore } from "@/app/store/useDeliveryStore";
 import { anandLassiDriverNamesById } from "@/src/lib/anand-lassi-seed-data";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 
 export default function ViewRoutesPage() {
   const [search, setSearch] = useState("");
@@ -21,9 +23,13 @@ export default function ViewRoutesPage() {
   const routes = savedRoutes;
   const shops = savedShops;
 
-  function assignedDriverName(driverId?: string) {
+  useEffect(() => {
+    void refreshAdminRouteData().catch(() => undefined);
+  }, []);
+
+  function assignedDriverName(driverId?: string, routeFallback?: string) {
     if (!driverId) return "";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? anandLassiDriverNamesById.get(driverId) ?? "";
+    return drivers.find((driver) => driver.driverId === driverId)?.name ?? routeFallback ?? anandLassiDriverNamesById.get(driverId) ?? "";
   }
 
   function shopsForRoute(route: (typeof routes)[number]) {
@@ -76,15 +82,23 @@ export default function ViewRoutesPage() {
                 <RouteManagementCard
                   key={routeId(route)}
                   route={route}
-                  driverName={assignedDriverName(route.driverId)}
+                  driverName={assignedDriverName(
+                    route.driverId,
+                    "driverName" in route && typeof route.driverName === "string" ? route.driverName : undefined,
+                  )}
                   routeShops={shopsForRoute(route)}
                   selected={selectedRoute ? routeId(selectedRoute) === routeId(route) : false}
                   onSelect={() => setSelectedRouteId(routeId(route))}
                   onDelete={() => {
-                    deleteRouteWorkflow(routeId(route));
-                    if (selectedRouteId === routeId(route)) {
-                      setSelectedRouteId("");
-                    }
+                    void fetch(`/api/admin/routes/${encodeURIComponent(routeId(route))}`, { method: "DELETE" })
+                      .then(async (response) => {
+                        if (!response.ok) return;
+                        if (selectedRouteId === routeId(route)) setSelectedRouteId("");
+                        ("stops" in route ? route.stops : []).forEach((stopId) => useOrderStore.getState().deleteOrdersByStop(stopId));
+                        useDeliveryStore.getState().deleteDeliveryByRoute(routeId(route));
+                        await refreshAdminRouteData();
+                      })
+                      .catch(() => undefined);
                   }}
                 />
             ))}

@@ -4,7 +4,7 @@ import { MapPinned, Phone } from "lucide-react";
 import type { ApiShop } from "@/app/types/admin-management";
 import { shopContactNumber, shopDisplayAddress, shopMapUrl, shopName, shopStatusLabel } from "@/app/components/admin/management-utils";
 
-export function ShopManagementCard({ shop }: { shop: ApiShop }) {
+export function ShopManagementCard({ shop, showStatus = true }: { shop: ApiShop; showStatus?: boolean }) {
   const mapUrl = shopMapUrl(shop);
   const contactNumber = shopContactNumber(shop);
 
@@ -14,9 +14,11 @@ export function ShopManagementCard({ shop }: { shop: ApiShop }) {
         <div className="min-w-0">
           <h3 className="truncate text-lg font-black text-dairy-ink">{shopName(shop)}</h3>
         </div>
-        <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-dairy-green ring-1 ring-emerald-100">
-          {shopStatusLabel(shop)}
-        </span>
+        {showStatus ? (
+          <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-dairy-green ring-1 ring-emerald-100">
+            {shopStatusLabel(shop)}
+          </span>
+        ) : null}
       </div>
       <div className="mt-3 grid gap-1.5 text-sm font-semibold text-dairy-muted">
         <p>{shopDisplayAddress(shop)}</p>

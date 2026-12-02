@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EntityStatus {
+  Active
+  Inactive
+}
+
+enum RouteStatus {
+  Pending
+  InProgress
+  Completed
+}
+
+enum StopStatus {
+  Pending
+  Delivered
+  Cancelled
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Driver {
+  id        String       @id
+  name      String
+  username  String?      @unique
+  phone     String
+  status    EntityStatus @default(Inactive)
+  routes    Route[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Route {
+  id        String      @id
+  name      String
+  driverId  String
+  driver    Driver      @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  shops     Shop[]
+  stops     RouteStop[]
+  status    RouteStatus @default(Pending)
+  progress  Float       @default(0)
+  totalDistanceKm Float @default(0)
+  nextStopId String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([driverId])
+}
+
+model Shop {
+  id                String       @id
+  name              String
+  owner             String
+  phone             String
+  address           String
+  googleMapUrl      String?
+  mapUrl            String?
+  latitude          Float?
+  longitude         Float?
+  dailyDemandLiters Float        @default(25)
+  status            EntityStatus @default(Active)
+  routeId           String?
+  route             Route?       @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  stops             RouteStop[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([routeId])
+  @@index([name])
+}
+
+model RouteStop {
+  id                    String    @id
+  routeId               String
+  shopId                String
+  sequence              Int
+  quantity              Float     @default(0)
+  items                 Json?
+  status                StopStatus @default(Pending)
+  etaMinutes            Int       @default(0)
+  distanceFromPreviousKm Float     @default(0)
+  completedAt           DateTime?
+  route                 Route     @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  shop                  Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([routeId, sequence])
+  @@unique([routeId, shopId])
+  @@index([shopId])
+}

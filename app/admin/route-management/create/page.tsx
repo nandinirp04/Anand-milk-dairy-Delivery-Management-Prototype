@@ -5,11 +5,9 @@ import { CheckCircle2, Route, Save, Store, UserRound } from "lucide-react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { FormField, inputClassName } from "@/app/components/admin/FormField";
 import { routeId as getRouteId, routeName as getRouteName, shopId, shopName } from "@/app/components/admin/management-utils";
-import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
-import { addStopWorkflow, assignRouteWorkflow, createRouteWorkflow, removeStopWorkflow } from "@/src/application/workflows/admin-workflow";
-import type { DeliveryRoute } from "@/src/domain/types";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 
 type FormErrors = {
   routeName: string;
@@ -24,12 +22,10 @@ export default function CreateRoutePage() {
   const [errors, setErrors] = useState<FormErrors>({ routeName: "", driverId: "", shopIds: "" });
   const [message, setMessage] = useState("");
   const [editId, setEditId] = useState("");
-  const drivers = useDriverStore((state) => state.drivers);
+  const [driverOptions, setDriverOptions] = useState<Array<{ id: string; name: string }>>([]);
   const savedRoutes = useRouteStore((state) => state.routes);
   const stops = useRouteStore((state) => state.stops);
-  const upsertRoute = useRouteStore((state) => state.upsertRoute);
   const savedShops = useShopStore((state) => state.shops);
-  const upsertShop = useShopStore((state) => state.upsertShop);
   const editingRoute = savedRoutes.find((route) => getRouteId(route) === editId);
 
   const previewStatus = useMemo(() => {
@@ -38,15 +34,17 @@ export default function CreateRoutePage() {
     return "Waiting for route details";
   }, [driverId, routeName, selectedShopIds.length]);
 
-  const driverOptions = useMemo(
-    () => drivers.map((driver) => ({ id: driver.driverId, name: driver.name })),
-    [drivers],
-  );
   const selectedDriverName = driverOptions.find((driver) => driver.id === driverId)?.name ?? "";
   const selectedShops = useMemo(
     () => savedShops.filter((shop) => selectedShopIds.includes(shopId(shop))),
     [savedShops, selectedShopIds],
   );
+
+  useEffect(() => {
+    void refreshAdminRouteData().then(setDriverOptions).catch((cause: unknown) => {
+      setMessage(cause instanceof Error ? cause.message : "Unable to load saved data.");
+    });
+  }, []);
 
   useEffect(() => {
     const nextEditId = new URLSearchParams(window.location.search).get("editId") ?? "";
@@ -73,45 +71,7 @@ export default function CreateRoutePage() {
     setMessage("");
   }
 
-  function syncRouteShops(targetRouteId: string, shopIds: string[]) {
-    const selectedIds = new Set(shopIds);
-    const latestStops = useRouteStore.getState().stops;
-
-    latestStops
-      .filter((stop) => (stop.routeId === targetRouteId && !selectedIds.has(stop.shopId)) || (selectedIds.has(stop.shopId) && stop.routeId !== targetRouteId))
-      .forEach((stop) => removeStopWorkflow(stop.routeId, stop.stopId));
-
-    useShopStore.getState().shops.forEach((shop) => {
-      const currentShopId = shopId(shop);
-      if (selectedIds.has(currentShopId)) {
-        upsertShop({ ...shop, routeId: targetRouteId });
-      } else if (shop.routeId === targetRouteId) {
-        upsertShop({ ...shop, routeId: undefined });
-      }
-    });
-
-    const currentStopShopIds = new Set(
-      useRouteStore.getState().stops.filter((stop) => stop.routeId === targetRouteId).map((stop) => stop.shopId),
-    );
-
-    shopIds.forEach((nextShopId) => {
-      if (currentStopShopIds.has(nextShopId)) return;
-      const shop = useShopStore.getState().shops.find((item) => shopId(item) === nextShopId);
-      if (!shop) return;
-      addStopWorkflow(targetRouteId, {
-        shopId: nextShopId,
-        quantity: shop.milkRequirement,
-        items: shop.orderItems,
-      });
-    });
-
-    const latestRoute = useRouteStore.getState().routes.find((route) => route.routeId === targetRouteId);
-    if (latestRoute) {
-      upsertRoute({ ...latestRoute, shops: shopIds });
-    }
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = {
       routeName: routeName.trim() ? "" : "Route name is required",
@@ -120,33 +80,26 @@ export default function CreateRoutePage() {
     };
     setErrors(nextErrors);
     if (nextErrors.routeName || nextErrors.driverId || nextErrors.shopIds) return;
-    if (editId) {
-      const nextRoute: DeliveryRoute = {
-        routeId: editId,
-        name: routeName.trim(),
-        driverId,
-        shops: selectedShopIds,
-        stops: editingRoute && "stops" in editingRoute ? editingRoute.stops : [],
-        status: editingRoute && "status" in editingRoute ? editingRoute.status : "Pending",
-        progress: editingRoute && "progress" in editingRoute ? editingRoute.progress : 0,
-        totalDistanceKm: editingRoute && "totalDistanceKm" in editingRoute ? editingRoute.totalDistanceKm : 0,
-        nextStopId: editingRoute && "nextStopId" in editingRoute ? editingRoute.nextStopId : undefined,
-      };
-      upsertRoute(nextRoute);
-      assignRouteWorkflow(driverId, editId);
-      syncRouteShops(editId, selectedShopIds);
-      setMessage("Route edited. The same card is updated on View Routes.");
-      return;
+    try {
+      const response = await fetch(editId ? `/api/admin/routes/${encodeURIComponent(editId)}` : "/api/admin/routes", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: routeName.trim(), driverId, shopIds: selectedShopIds }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(result?.error ?? "Could not save route.");
+        return;
+      }
+      setDriverOptions(await refreshAdminRouteData());
+      setMessage(editId ? "Route edited. The same card is updated on View Routes." : "Route saved. It is now visible on View Routes.");
+    } catch {
+      setMessage("Unable to save route. Check your connection and try again.");
     }
-    const savedRouteId = createRouteWorkflow({ name: routeName.trim(), driverId });
-    if (savedRouteId) {
-      syncRouteShops(savedRouteId, selectedShopIds);
-    }
-    setMessage(savedRouteId ? "Route saved. It is now visible on View Routes." : "Could not save route. Check the required fields.");
   }
 
   return (
-    <AdminShell description={editId ? "Edit this route record" : "Create a route layout for future backend integration"} title={editId ? "Edit Route" : "Create Route"}>
+    <AdminShell description={editId ? "Edit this route and its assigned shops" : "Assign a driver and shops to a delivery route"} title={editId ? "Edit Route" : "Create Route"}>
       <form className="mx-auto grid max-w-4xl gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" onSubmit={handleSubmit}>
         <section className="rounded-xl border border-dairy-line bg-white p-4 shadow-sm">
           <div className="grid gap-4">

@@ -48,16 +48,20 @@ export function AppShell({
 
   function handleLogout() {
     logout();
+    if (expectedRole === "admin") {
+      void fetch("/api/admin/auth/logout", { method: "POST" }).finally(() => router.replace("/"));
+      return;
+    }
     router.replace("/");
   }
 
   useEffect(() => {
-    if (expectedRole && role !== expectedRole) {
+    if (expectedRole === "driver" && role !== "driver") {
       router.replace("/");
     }
   }, [expectedRole, role, router]);
 
-  if (expectedRole && role !== expectedRole) return null;
+  if (expectedRole === "driver" && role !== "driver") return null;
 
   return (
     <main className="page-shell lg:flex">

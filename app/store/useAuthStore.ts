@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { authService } from "@/src/domain/auth/service";
 import { persistenceKeys } from "@/src/infrastructure/persistence/local-storage";
 import { useDriverStore } from "@/app/store/useDriverStore";
 
@@ -19,7 +18,6 @@ function compactLoginValue(value: string) {
 type AuthState = {
   role: AuthRole | null;
   driverId: string | null;
-  loginAdmin: (username: string, password: string) => boolean;
   loginDriver: (username: string, password: string) => boolean;
   logout: () => void;
 };
@@ -29,15 +27,6 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       role: null,
       driverId: null,
-
-      loginAdmin: (username, password) => {
-        if (!authService.validateAdminCredentials(username, password)) {
-          return false;
-        }
-
-        set({ role: "admin", driverId: null });
-        return true;
-      },
 
       loginDriver: (username, password) => {
         const normalizedUsername = normalizeLoginValue(username);

@@ -28,12 +28,11 @@ export default function AdminSettingsPage() {
           </label>
         </article>
         <article className="panel p-5">
-          <h2 className="text-lg font-bold">System Mode</h2>
+          <h2 className="text-lg font-bold">Anand Milk Dairy</h2>
           <div className="mt-5 grid gap-3 text-sm text-dairy-muted">
-            <p>Data source: clean local UI state</p>
-            <p>Backend: not connected in this phase</p>
-            <p>Future API integration: prepared</p>
-            <p>Mock records: disabled</p>
+            <p>Manage routes, shops, drivers and daily delivery operations.</p>
+            <p>Share the public shop directory at /shops.</p>
+            <p>Driver delivery updates are available in the Driver Panel.</p>
           </div>
         </article>
       </section>

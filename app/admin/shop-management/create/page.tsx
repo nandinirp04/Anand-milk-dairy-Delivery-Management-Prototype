@@ -5,11 +5,10 @@ import { CheckCircle2, Save, Store } from "lucide-react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
 import { FormField, inputClassName } from "@/app/components/admin/FormField";
 import { ownerName, routeId, routeName, shopContactNumber, shopDailyDemandLiters, shopId, shopMapUrl, shopName } from "@/app/components/admin/management-utils";
-import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
 import type { CreateShopPayload } from "@/app/types/admin-management";
-import { addStopWorkflow, createShopWorkflow, removeStopWorkflow } from "@/src/application/workflows/admin-workflow";
-import type { Shop } from "@/src/domain/types";
+import { useRouteStore } from "@/app/store/useRouteStore";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 
 type FormErrors = Partial<Record<keyof CreateShopPayload, string>>;
 
@@ -29,9 +28,7 @@ export default function CreateShopPage() {
   const [message, setMessage] = useState("");
   const [editId, setEditId] = useState("");
   const savedRoutes = useRouteStore((state) => state.routes);
-  const stops = useRouteStore((state) => state.stops);
   const savedShops = useShopStore((state) => state.shops);
-  const upsertShop = useShopStore((state) => state.upsertShop);
   const routes = savedRoutes;
   const editingShop = savedShops.find((shop) => shopId(shop) === editId);
 
@@ -40,6 +37,12 @@ export default function CreateShopPage() {
     [form],
   );
   const selectedRoute = routes.find((route) => routeId(route) === form.routeId);
+
+  useEffect(() => {
+    void refreshAdminRouteData().catch((cause: unknown) => {
+      setMessage(cause instanceof Error ? cause.message : "Unable to load saved data.");
+    });
+  }, []);
 
   useEffect(() => {
     const nextEditId = new URLSearchParams(window.location.search).get("editId") ?? "";
@@ -77,69 +80,37 @@ export default function CreateShopPage() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!validate()) return;
-    const addressOrMap = form.address.trim() || form.googleMapUrl.trim();
-    const dailyDemandLiters = form.dailyDemandLiters || 25;
-    const orderItems = [{ name: "Lassi", qty: dailyDemandLiters, unit: "L" }];
-    if (editId) {
-      const nextShop: Shop = {
-        shopId: editId,
-        name: form.shopName.trim(),
-        owner: form.ownerName.trim() || "Anand Lassi Owner",
-        address: form.address.trim(),
-        location: addressOrMap,
-        googleMapUrl: form.googleMapUrl.trim(),
-        mapUrl: form.googleMapUrl.trim(),
-        phone: form.phone.trim() || "+91 98765 43210",
-        routeId: form.routeId,
-        lat: editingShop && "lat" in editingShop ? editingShop.lat : 21.1702,
-        lng: editingShop && "lng" in editingShop ? editingShop.lng : 72.8311,
-        milkRequirement: dailyDemandLiters,
-        orderItems,
-        status: editingShop && "status" in editingShop ? editingShop.status : "Active",
-      };
-      upsertShop(nextShop);
-      stops
-        .filter((stop) => stop.shopId === editId && stop.routeId !== form.routeId)
-        .forEach((stop) => removeStopWorkflow(stop.routeId, stop.stopId));
-      const hasStopOnSelectedRoute = stops.some((stop) => stop.shopId === editId && stop.routeId === form.routeId);
-      if (!hasStopOnSelectedRoute) {
-        addStopWorkflow(form.routeId, {
-          shopId: editId,
-          quantity: nextShop.milkRequirement,
-          items: nextShop.orderItems,
-        });
-      }
-      setMessage("Shop edited. The same card is updated on View Shops.");
-      return;
-    }
-    const shopId = createShopWorkflow({
-      name: form.shopName.trim(),
-      owner: form.ownerName.trim() || "Anand Lassi Owner",
+    const payload = {
+      ...form,
+      shopName: form.shopName.trim(),
+      ownerName: form.ownerName.trim(),
       address: form.address.trim(),
-      location: addressOrMap,
+      phone: form.phone.trim(),
       googleMapUrl: form.googleMapUrl.trim(),
-      mapUrl: form.googleMapUrl.trim(),
-      phone: form.phone.trim() || "+91 98765 43210",
-      routeId: form.routeId,
-      milkRequirement: dailyDemandLiters,
-      orderItems,
-      status: "Active",
-    });
-    if (shopId) {
-      addStopWorkflow(form.routeId, {
-        shopId,
-        quantity: dailyDemandLiters,
-        items: orderItems,
+    };
+    try {
+      const response = await fetch(editId ? `/api/admin/shops/${encodeURIComponent(editId)}` : "/api/admin/shops", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(result?.error ?? "Could not save shop.");
+        return;
+      }
+      await refreshAdminRouteData();
+      setMessage(editId ? "Shop edited. The same card is updated on View Shops." : "Shop saved. It is now visible on View Shops.");
+    } catch {
+      setMessage("Unable to save shop. Check your connection and try again.");
     }
-    setMessage(shopId ? "Shop saved. It is now visible on View Shops." : "Could not save shop. Check the required fields.");
   }
 
   return (
-    <AdminShell description={editId ? "Edit this shop record" : "Create a shop record layout for future backend integration"} title={editId ? "Edit Shop" : "Create Shop"}>
+    <AdminShell description={editId ? "Update shop details and route assignment" : "Create a shop and add it to a delivery route"} title={editId ? "Edit Shop" : "Create Shop"}>
       <form className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]" onSubmit={handleSubmit}>
         <section className="rounded-xl border border-dairy-line bg-white p-4 shadow-sm sm:p-6">
           <div className="grid gap-4 md:grid-cols-2">

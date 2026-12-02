@@ -204,7 +204,7 @@ export const anandLassiShops: Shop[] = anandLassiSeedShops.map((shop, index) => 
   lat: 19.8762 + index * 0.004,
   lng: 75.3433 + index * 0.003,
   milkRequirement: shop.dailyDemandLiters,
-  orderItems: [{ name: "Lassi", qty: shop.dailyDemandLiters, unit: "L" }],
+  orderItems: [],
   status: "Active",
 }));
 
@@ -213,7 +213,7 @@ export const anandLassiStops: DeliveryStop[] = anandLassiSeedShops.map((shop, in
   shopId: shop.id,
   routeId: shop.routeId,
   quantity: shop.dailyDemandLiters,
-  items: [{ name: "Lassi", qty: shop.dailyDemandLiters, unit: "L" }],
+  items: [],
   status: "Pending",
   sequence: anandLassiSeedShops.filter((item) => item.routeId === shop.routeId && item.id <= shop.id).length,
   etaMinutes: 0,

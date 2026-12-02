@@ -1,34 +1,29 @@
-# dependencies
+
+# Dependencies
 node_modules/
 
-# Next.js build
+# Next.js
 .next/
 out/
 
-# logs
+# Environment files
+.env*
+!.env.example
+
+# Build output
+dist/
+
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-# env files (VERY IMPORTANT)
-.env
-.env.local
-.env.development
-.env.test
-.env.production
 
 # OS files
 .DS_Store
 Thumbs.db
 
 # Vercel
-.vercel
+.vercel/
 
 # TypeScript
 *.tsbuildinfo
-
-node_modules/
-.next/
-.env
-dist/
-out/

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { LogOut, Milk } from "lucide-react";
+import Image from "next/image";
+import { LogOut } from "lucide-react";
 import { cn } from "@/src/lib/cn";
 
 type NavItem = {
@@ -25,9 +26,7 @@ export function Sidebar({
   return (
     <aside className="sticky top-0 hidden h-screen w-72 border-r border-dairy-line bg-white px-4 py-4 lg:flex lg:flex-col">
       <Link className="flex items-center gap-3" href="/">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-dairy-green text-white">
-          <Milk aria-hidden="true" size={22} />
-        </div>
+        <Image alt="" aria-hidden="true" className="h-10 w-14 shrink-0 object-contain" height={1024} src="/images/anand-milk-dairy-logo.jpeg" width={1536} />
         <div className="min-w-0">
           <p className="truncate text-sm font-black">{title}</p>
           <p className="truncate text-xs font-bold text-dairy-muted">{subtitle}</p>

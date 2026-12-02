@@ -5,7 +5,6 @@ import {
   History,
   List,
   MapPinned,
-  Package,
   Settings,
   Store,
   PackageCheck,
@@ -22,7 +21,6 @@ export const adminNavItems = [
   { href: "/admin/history", label: "History", icon: History },
   { href: "/admin/shop-management/create", label: "Create Shop", icon: Store },
   { href: "/admin/shop-management/view", label: "View Shops", icon: List },
-  { href: "/admin/stock", label: "Stock", icon: Package },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

@@ -1,21 +1,22 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardList, Milk, Route, Truck } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, ClipboardList, Route, Truck } from "lucide-react";
 
 const highlights = [
   {
     icon: Truck,
     title: "Driver workflow",
-    text: "Start duty, view route stops, and update delivery status manually.",
+    text: "Start duty, view assigned route stops and update delivery status.",
   },
   {
     icon: ClipboardList,
     title: "Admin monitoring",
-    text: "Review driver duty, daily delivery status, and route progress.",
+    text: "Manage drivers, routes, shops and daily delivery progress.",
   },
   {
     icon: Route,
     title: "Route operations",
-    text: "Keep shop schedules and assigned route activity visible in one place.",
+    text: "Organize shop schedules and monitor assigned route activities.",
   },
 ];
 
@@ -25,25 +26,21 @@ export default function Home() {
       <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-6 sm:px-8 lg:px-10">
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-dairy-green text-white">
-              <Milk aria-hidden="true" size={24} />
-            </div>
+            <Image alt="" aria-hidden="true" className="h-12 w-[72px] object-contain" height={1024} priority src="/images/anand-milk-dairy-logo.jpeg" width={1536} />
             <div>
               <p className="text-lg font-bold leading-tight">Anand Milk Dairy</p>
-              <p className="text-sm text-dairy-muted">Delivery Management Prototype</p>
+              <p className="text-sm text-dairy-muted">Dairy Delivery Management</p>
             </div>
           </div>
-          <p className="hidden text-sm font-medium text-dairy-muted sm:block">Frontend MVP</p>
         </header>
 
         <div className="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1fr_0.85fr]">
           <div>
             <h1 className="max-w-3xl text-4xl font-bold leading-tight text-dairy-ink sm:text-5xl lg:text-6xl">
-              Daily dairy delivery control for drivers and admins.
+              Daily dairy delivery management.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-dairy-muted sm:text-lg">
-              A working prototype for route visibility, manual shop delivery updates, driver duty
-              tracking, and daily operational review.
+              Manage routes, shops, drivers and daily delivery operations from one place.
             </p>
 
             <div className="mt-8 grid gap-3 sm:max-w-xl sm:grid-cols-2">

@@ -1,4 +1,4 @@
-﻿# Anand-milk-dairy-Delivery-Management-Prototype
+# Anand Milk Dairy - Delivery Management
 # Copyright Notice
 
 Copyright © 2026 Nandini RAju PIngalkar/https://github.com/nandinirp04.

@@ -2,39 +2,53 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/src/infrastructure/store/zustand-adapters";
+import Image from "next/image";
 
 export default function AdminLoginSignInPage() {
   const router = useRouter();
-  const loginAdmin = useAuthStore((state) => state.loginAdmin);
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (!loginAdmin(username, password)) {
-      setError("Invalid admin username or password.");
-      return;
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        setError(result?.error ?? "Sign in failed.");
+        return;
+      }
+      router.replace("/admin/dashboard");
+    } catch {
+      setError("Unable to sign in. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
     }
-    router.push("/admin/dashboard");
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-lg border border-dairy-line bg-white p-6 shadow-sm">
+        <Image alt="Anand Milk Dairy" className="mx-auto mb-4 h-20 w-32 object-contain" height={1024} priority src="/images/anand-milk-dairy-logo.jpeg" width={1536} />
         <h1 className="text-2xl font-bold text-dairy-ink">Admin Sign In</h1>
         <label className="mt-6 block">
-          <span className="text-sm font-semibold text-dairy-ink">Username</span>
-          <input autoComplete="email" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setUsername(event.target.value)} placeholder="admin" value={username} />
+          <span className="text-sm font-semibold text-dairy-ink">Email</span>
+          <input autoComplete="username" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setEmail(event.target.value)} placeholder="admin@example.com" required type="email" value={email} />
         </label>
         <label className="mt-4 block">
           <span className="text-sm font-semibold text-dairy-ink">Password</span>
-          <input autoComplete="current-password" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setPassword(event.target.value)} placeholder="Password" type="password" value={password} />
+          <input autoComplete="current-password" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setPassword(event.target.value)} placeholder="Password" required type="password" value={password} />
         </label>
         {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
-        <button type="submit" className="mt-6 h-11 w-full rounded-md bg-dairy-green px-4 text-sm font-bold text-white hover:bg-dairy-green/90">Sign in</button>
+        <button disabled={submitting} type="submit" className="mt-6 h-11 w-full rounded-md bg-dairy-green px-4 text-sm font-bold text-white hover:bg-dairy-green/90 disabled:opacity-60">{submitting ? "Signing in…" : "Sign in"}</button>
       </form>
     </main>
   );
