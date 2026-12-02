@@ -3,8 +3,8 @@ import { hashPassword } from "../src/lib/auth/password";
 
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD;
-if (!email || !password || password.length < 4) {
-  throw new Error("Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters before running this command.");
+if (!email || !password || password.length < 8) {
+  throw new Error("Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 8 characters before running this command.");
 }
 
 const prisma = new PrismaClient();
