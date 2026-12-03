@@ -24,8 +24,8 @@ export function serializeRoute(
     id: route.id,
     name: route.name,
     routeName: route.name,
-    driverId: route.driverId,
-    driverName: route.driver.name,
+    driverId: route.driverId ?? "",
+    driverName: route.driver?.name ?? "",
     shops: route.stops.map((stop) => stop.shopId),
     stops: route.stops.map((stop) => stop.id),
     stopsDetail: route.stops.map((stop) => ({

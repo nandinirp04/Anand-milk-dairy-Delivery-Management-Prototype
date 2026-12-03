@@ -36,7 +36,7 @@ model Driver {
 model Route {
   id                                    String        @id
   name                                  String
-  driverId                              String
+  driverId                              String?
   status                                RouteStatus   @default(Pending)
   progress                              Float         @default(0)
   totalDistanceKm                       Float         @default(0)
@@ -44,7 +44,7 @@ model Route {
   createdAt                             DateTime      @default(now())
   updatedAt                             DateTime      @updatedAt
   DeliveryRun                           DeliveryRun[]
-  driver                                Driver        @relation(fields: [driverId], references: [id])
+  driver                                Driver?       @relation(fields: [driverId], references: [id], onDelete: Restrict)
   RouteStop_Route_nextStopIdToRouteStop RouteStop?    @relation("Route_nextStopIdToRouteStop", fields: [nextStopId], references: [id])
   stops                                 RouteStop[]
   shops                                 Shop[]
