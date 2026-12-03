@@ -1,90 +1,77 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { PackageCheck } from "lucide-react";
-import { useMemo } from "react";
 import { AdminShell } from "@/app/components/admin/AdminShell";
-import { DeliveryCard } from "@/app/components/shared/DeliveryCard";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { SearchBar } from "@/app/components/ui/SearchBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
-import { useDeliveryStore } from "@/app/store/useDeliveryStore";
-import { useDriverStore } from "@/app/store/useDriverStore";
-import { useOrderStore } from "@/app/store/useOrderStore";
-import { useRouteStore } from "@/app/store/useRouteStore";
-import { useShopStore } from "@/app/store/useShopStore";
+import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
+
+type DeliveryRun = {
+  deliveryId: string;
+  routeId: string;
+  routeName: string;
+  driverId: string;
+  driverName: string;
+  driverPhone: string;
+  runDate: string;
+  startedAt: string | null;
+  status: "Pending" | "InProgress" | "Completed" | "Cancelled";
+  progress: number;
+  completedStops: number;
+  totalStops: number;
+};
 
 export default function AdminDeliveriesPage() {
-  const { deliveries, search, setSearch } = useDeliveryStore();
-  const drivers = useDriverStore((state) => state.drivers);
-  const orders = useOrderStore((state) => state.orders);
-  const routes = useRouteStore((state) => state.routes);
-  const shops = useShopStore((state) => state.shops);
-  const filteredDeliveries = useMemo(
-    () => deliveries.filter((delivery) => delivery.routeId.toLowerCase().includes(search.toLowerCase())),
-    [deliveries, search],
-  );
+  const [deliveries, setDeliveries] = useState<DeliveryRun[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  function driverNameById(driverId?: string) {
-    if (!driverId) return "Unassigned";
-    return drivers.find((driver) => driver.driverId === driverId)?.name ?? "Unassigned";
-  }
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      fetch("/api/admin/deliveries", { cache: "no-store" }).then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(data?.error ?? "Unable to load delivery records.");
+        return data as DeliveryRun[];
+      }),
+      refreshAdminRouteData(),
+    ]).then(([runs]) => { if (active) setDeliveries(runs); })
+      .catch((cause: unknown) => { if (active) setLoadError(cause instanceof Error ? cause.message : "Unable to load delivery records."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
-  function routeNameById(routeId: string) {
-    return routes.find((route) => route.routeId === routeId)?.name ?? routeId;
-  }
+  const filteredDeliveries = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return deliveries.filter((delivery) => delivery.routeName.toLowerCase().includes(term));
+  }, [deliveries, search]);
 
   return (
-    <AdminShell description="Simple card monitoring" title="Deliveries">
+    <AdminShell description="Persisted delivery runs and progress" title="Deliveries">
       <SearchBar onChange={setSearch} placeholder="Search by route" value={search} />
+      {loadError ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{loadError}</p> : null}
       <section className="mt-5 grid gap-4 lg:grid-cols-3">
         {filteredDeliveries.map((delivery) => (
-          <DeliveryCard delivery={delivery} key={delivery.deliveryId} />
+          <article className="rounded-xl border border-dairy-line bg-white p-4 shadow-soft" key={delivery.deliveryId}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-dairy-wash text-dairy-green"><PackageCheck aria-hidden="true" size={20} /></div>
+                <div><h2 className="font-bold">{delivery.routeName}</h2><p className="mt-1 text-sm text-dairy-muted">{delivery.driverName}</p><a className="text-sm font-semibold text-blue-700" href={`tel:${delivery.driverPhone.replace(/\s/g, "")}`}>{delivery.driverPhone}</a><p className="mt-1 text-xs text-dairy-muted">{delivery.startedAt ? new Date(delivery.startedAt).toLocaleString() : delivery.runDate}</p></div>
+              </div>
+              <StatusBadge status={delivery.status} />
+            </div>
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between text-xs font-bold text-dairy-muted"><span>{delivery.completedStops}/{delivery.totalStops} stops</span><span>{delivery.progress}%</span></div>
+              <ProgressBar value={delivery.progress} />
+            </div>
+          </article>
         ))}
-        {!filteredDeliveries.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted lg:col-span-3">No delivery records are available. Delivery progress is not connected to the database yet.</p> : null}
+        {loading ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted lg:col-span-3">Loading deliveries…</p> : null}
+        {!loading && !loadError && !filteredDeliveries.length ? <div className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted lg:col-span-3"><p>No deliveries have been assigned yet.</p><p className="mt-1">Assigned deliveries will appear here when a route is assigned to a driver and a delivery run is created.</p></div> : null}
       </section>
-      <section className="mt-6 grid gap-5">
-        <article className="rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
-          <div className="flex items-center gap-2">
-            <PackageCheck className="text-dairy-green" size={24} />
-            <h2 className="text-2xl font-black">Orders</h2>
-          </div>
-          <div className="mt-4 grid gap-3">
-            {orders.slice(0, 12).map((order) => (
-              <article className="rounded-2xl border border-dairy-line p-4" key={order.orderId}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-black text-blue-700">{order.orderId}</p>
-                    <h3 className="mt-1 text-lg font-black">{shops.find((shop) => shop.shopId === order.shopId)?.name ?? order.shopId}</h3>
-                    <p className="mt-1 text-sm font-semibold text-dairy-muted">{driverNameById(order.assignedDriverId)} - {routeNameById(order.routeId)}</p>
-                  </div>
-                  <StatusBadge status={order.status} />
-                </div>
-              </article>
-            ))}
-            {!orders.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted">No order status records are available.</p> : null}
-          </div>
-        </article>
-      </section>
-      <article className="mt-6 rounded-2xl border border-dairy-line bg-white p-5 shadow-soft">
-        <h2 className="text-2xl font-black">Delivery Status</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filteredDeliveries.map((delivery) => (
-            <article className="rounded-2xl border border-dairy-line p-4" key={delivery.deliveryId}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-lg font-black">{routeNameById(delivery.routeId)}</p>
-                  <p className="mt-1 text-sm font-semibold text-dairy-muted">{driverNameById(delivery.driverId)}</p>
-                </div>
-                <StatusBadge status={delivery.status} />
-              </div>
-              <div className="mt-4">
-                <ProgressBar value={delivery.progress} />
-              </div>
-            </article>
-          ))}
-          {!filteredDeliveries.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2 xl:col-span-3">No saved delivery status records.</p> : null}
-        </div>
-      </article>
     </AdminShell>
   );
 }

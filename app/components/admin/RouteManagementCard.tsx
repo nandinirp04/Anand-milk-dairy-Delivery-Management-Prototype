@@ -35,13 +35,16 @@ export function RouteManagementCard({
         </div>
         <p className="mt-1.5 flex items-center gap-2 text-sm font-bold text-dairy-muted">
           <UserRound aria-hidden="true" size={15} />
-          {driverName ?? route.assignedDriverName ?? route.driverName ?? "No driver assigned"}
+          {driverName || route.assignedDriverName || route.driverName || "No driver assigned"}
         </p>
         <p className="mt-2 flex items-center gap-2 text-sm font-bold text-dairy-muted">
           <Store aria-hidden="true" size={15} />
           Total shops: {routeShops.length}
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5">
+          {routeShops.length === 0 ? (
+            <li className="rounded-full bg-dairy-wash px-2.5 py-1 text-xs font-bold text-dairy-muted">No shops assigned</li>
+          ) : null}
           {visibleShops.map((shop) => (
             <li className="rounded-full bg-dairy-wash px-2.5 py-1 text-xs font-bold text-dairy-muted" key={shopId(shop)}>
               {shopName(shop)}
@@ -57,7 +60,7 @@ export function RouteManagementCard({
       <div className="mt-3 flex gap-2">
         <Link
           className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dairy-line px-2 text-xs font-black text-dairy-ink transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-          href={`/admin/route-management/create?editId=${encodeURIComponent(routeId(route))}`}
+          href={`/Create-Route?editId=${encodeURIComponent(routeId(route))}`}
         >
           <Pencil aria-hidden="true" size={14} />
           Edit

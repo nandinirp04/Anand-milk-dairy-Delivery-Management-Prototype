@@ -69,5 +69,5 @@ export function shopStatusLabel(shop: ApiShop) {
 
 export function routeLabelForShop(shop: ApiShop, routes: ApiRoute[]) {
   const route = routes.find((item) => routeId(item) === shop.routeId);
-  return shop.routeNumber ?? shop.routeName ?? (route ? routeName(route) : "No route");
+  return shop.routeNumber ?? shop.routeName ?? (route ? routeName(route) : "Unassigned");
 }

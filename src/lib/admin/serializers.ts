@@ -1,8 +1,10 @@
 import type { Prisma } from "@prisma/client";
+import { isValidGoogleMapsUrl } from "@/src/lib/validation/google-maps";
 
 export const routeWithStops = {
   driver: { select: { name: true } },
   stops: {
+    where: { isActive: true },
     orderBy: { sequence: "asc" as const },
     select: {
       id: true,
@@ -80,10 +82,6 @@ export function serializeShop(shop: {
 
 export function validMapUrl(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
+  const candidate = value.trim();
+  return isValidGoogleMapsUrl(candidate) ? candidate : null;
 }

@@ -1,16 +1,14 @@
 "use client";
 
-import { Check, Navigation, Phone, Play, Square, XCircle } from "lucide-react";
+import { Navigation, Phone } from "lucide-react";
+import Link from "next/link";
 import { DriverShell } from "@/app/components/driver/DriverShell";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
 import { useAuthStore } from "@/app/store/useAuthStore";
 import { useDriverStore } from "@/app/store/useDriverStore";
-import { useHistoryStore } from "@/app/store/useHistoryStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
-import { endDutyWorkflow, startDutyWorkflow } from "@/src/application/workflows/driver-workflow";
 import { getCurrentStop, getDriverRoutes, getRouteStops } from "@/src/lib/selectors";
-import { completeDelivery, finishRouteSession, startRouteSession } from "@/src/lib/workflows/delivery-workflow";
 import type { DeliveryRoute, Shop } from "@/src/domain/types";
 
 function statusDotClass(status: string, active: boolean) {
@@ -47,7 +45,6 @@ function routeDisplayName(route?: DeliveryRoute) {
 export default function DriverDashboardPage() {
   const authDriverId = useAuthStore((state) => state.driverId);
   const drivers = useDriverStore((state) => state.drivers);
-  const sessions = useHistoryStore((state) => state.sessions);
   const routes = useRouteStore((state) => state.routes);
   const stops = useRouteStore((state) => state.stops);
   const shops = useShopStore((state) => state.shops);
@@ -58,14 +55,6 @@ export default function DriverDashboardPage() {
   const routeStops = activeRoute ? getRouteStops(stops, activeRoute.routeId) : [];
   const currentStop = activeRoute ? getCurrentStop(stops, activeRoute.routeId) : undefined;
   const currentShop = shops.find((shop) => shop.shopId === currentStop?.shopId);
-  const currentSession = activeRoute
-    ? sessions.find((session) => session.routeId === activeRoute.routeId && session.driverId === activeRoute.driverId && session.status === "Active")
-    : undefined;
-  const completedStops = routeStops.filter((stop) => stop.status === "Delivered" || stop.status === "Cancelled").length;
-  const allStopsDone = routeStops.length > 0 && completedStops === routeStops.length;
-  const routeStarted = Boolean(currentSession);
-  const canStartRoute = Boolean(activeRoute) && !routeStarted;
-  const canFinishSession = routeStarted && allStopsDone;
   const mapsUrl = shopMapUrl(currentShop);
 
   return (
@@ -98,34 +87,7 @@ export default function DriverDashboardPage() {
             </div>
           ) : null}
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2 text-xs font-black text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canStartRoute}
-              onClick={() => {
-                if (!canStartRoute) return;
-                if (driver) startDutyWorkflow(driver.driverId);
-                if (activeRoute) startRouteSession(activeRoute.routeId);
-              }}
-              type="button"
-            >
-              <Play aria-hidden="true" size={15} />
-              START
-            </button>
-            <button
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-dairy-line bg-white px-2 text-xs font-black text-dairy-ink hover:border-dairy-green hover:text-dairy-green disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canFinishSession}
-              onClick={() => {
-                if (!canFinishSession) return;
-                if (activeRoute) finishRouteSession(activeRoute.routeId);
-                if (driver) endDutyWorkflow(driver.driverId);
-              }}
-              type="button"
-            >
-              <Square aria-hidden="true" size={14} />
-              FINISH
-            </button>
-          </div>
+          <Link className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-black text-white hover:bg-blue-700" href="/driver/deliveries">Open Delivery Flow</Link>
 
           <section className="mt-4 rounded-lg bg-dairy-wash p-3">
             <p className="text-xs font-black uppercase tracking-wide text-blue-700">Next Stop</p>
@@ -156,34 +118,6 @@ export default function DriverDashboardPage() {
             )}
           </section>
 
-          {currentStop ? (
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-dairy-green px-2 text-xs font-black text-white hover:bg-dairy-green/90 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!routeStarted}
-                onClick={() => {
-                  if (!routeStarted) return;
-                  completeDelivery(currentStop.stopId, "Delivered");
-                }}
-                type="button"
-              >
-                <Check aria-hidden="true" size={15} />
-                DELIVERED
-              </button>
-              <button
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-2 text-xs font-black text-amber-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!routeStarted}
-                onClick={() => {
-                  if (!routeStarted) return;
-                  completeDelivery(currentStop.stopId, "Cancelled");
-                }}
-                type="button"
-              >
-                <XCircle aria-hidden="true" size={15} />
-                CANCEL
-              </button>
-            </div>
-          ) : null}
         </article>
       </section>
     </DriverShell>

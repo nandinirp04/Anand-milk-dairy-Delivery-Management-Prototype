@@ -12,13 +12,6 @@ import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import type { DutyStatus } from "@/app/types";
-import {
-  assignRouteWorkflow,
-  createDriverWorkflow,
-  deleteDriverWorkflow,
-  unassignRouteWorkflow,
-  updateDriverWorkflow,
-} from "@/src/application/workflows/admin-workflow";
 
 export default function AdminDriversPage() {
   const { drivers, search, statusFilter, setSearch, setStatusFilter } = useDriverStore();
@@ -27,8 +20,12 @@ export default function AdminDriversPage() {
   const [viewedDriverId, setViewedDriverId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [username, setUsername] = useState("");
+  const [initialPassword, setInitialPassword] = useState("");
   const [status, setStatus] = useState<DutyStatus>("Active");
   const [loadError, setLoadError] = useState("");
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     void refreshAdminRouteData().catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Unable to load database records."));
@@ -49,18 +46,38 @@ export default function AdminDriversPage() {
   function resetForm() {
     setName("");
     setPhone("");
+    setUsername("");
+    setInitialPassword("");
     setStatus("Active");
     setEditingDriverId(null);
   }
 
-  function submitDriver() {
-    if (!name.trim() || !phone.trim()) return;
-    if (editingDriver) {
-      updateDriverWorkflow(editingDriver.driverId, { name: name.trim(), phone: phone.trim(), status });
-    } else {
-      createDriverWorkflow({ name: name.trim(), phone: phone.trim(), status });
+  async function submitDriver() {
+    setMessage("");
+    if (!name.trim() || !phone.trim() || !username.trim() || (!editingDriver && initialPassword.length < 8) || (initialPassword && initialPassword.length < 8)) {
+      setMessage("Enter the driver name, username, valid phone number, and a password of at least 8 characters for new accounts.");
+      return;
     }
-    resetForm();
+    setSaving(true);
+    try {
+      const response = await fetch(editingDriver ? `/api/admin/drivers/${encodeURIComponent(editingDriver.driverId)}` : "/api/admin/drivers", {
+        method: editingDriver ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), phone: phone.trim(), username: username.trim(), status, ...(initialPassword ? { password: initialPassword } : {}) }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(result?.error ?? "Unable to save driver.");
+        return;
+      }
+      await refreshAdminRouteData();
+      setMessage(editingDriver ? "Driver updated." : "Driver created.");
+      resetForm();
+    } catch {
+      setMessage("Unable to save driver. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function editDriver(driverId: string) {
@@ -69,21 +86,54 @@ export default function AdminDriversPage() {
     setEditingDriverId(driver.driverId);
     setName(driver.name);
     setPhone(driver.phone);
+    setUsername(driver.username ?? "");
+    setInitialPassword("");
     setStatus(driver.status);
   }
 
-  function toggleRoute(driverId: string, routeId: string, assigned: boolean) {
-    if (assigned) {
-      unassignRouteWorkflow(driverId, routeId);
-      return;
+  async function deleteDriver(driverId: string) {
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/drivers/${encodeURIComponent(driverId)}`, { method: "DELETE" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(result?.error ?? "Unable to delete driver.");
+        return;
+      }
+      await refreshAdminRouteData();
+      setViewedDriverId(null);
+      if (editingDriverId === driverId) resetForm();
+      setMessage("Driver deleted.");
+    } catch {
+      setMessage("Unable to delete driver. Check your connection and try again.");
     }
-    assignRouteWorkflow(driverId, routeId);
+  }
+
+  async function toggleRouteAssignment(routeId: string, assigned: boolean) {
+    if (!viewedDriver) return;
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/routes/${encodeURIComponent(routeId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ driverId: assigned ? null : viewedDriver.driverId }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(result?.error ?? "Unable to update route assignment.");
+        return;
+      }
+      await refreshAdminRouteData();
+      setMessage(assigned ? "Driver unassigned from route." : "Route assigned to driver.");
+    } catch {
+      setMessage("Unable to update route assignment. Check your connection and try again.");
+    }
   }
 
   return (
     <AdminShell description="Simple driver cards" title="Drivers">
-      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">Driver create, edit, delete, and assignment actions are not connected to database write APIs yet.</p>
       {loadError ? <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
+      {message ? <p aria-live="polite" className={`mb-4 rounded-lg border p-3 text-sm font-semibold ${message.includes("Unable") || message.includes("required") || message.includes("cannot") || message.includes("already") ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{message}</p> : null}
       <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
         <SearchBar onChange={setSearch} placeholder="Search drivers" value={search} />
         <FilterDropdown onChange={(value) => setStatusFilter(value as "All" | DutyStatus)} options={["All", "Active", "Inactive"]} value={statusFilter} />
@@ -103,11 +153,13 @@ export default function AdminDriversPage() {
         <article className="panel p-4 xl:sticky xl:top-4 xl:self-start">
           <h2 className="font-bold">{editingDriver ? "Edit Driver" : "Create Driver"}</h2>
           <div className="mt-4 grid gap-3">
-            <input className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setName(event.target.value)} placeholder="Driver name" value={name} />
-            <input className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setPhone(event.target.value)} placeholder="Phone" value={phone} />
+            <input required className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setName(event.target.value)} placeholder="Driver name" value={name} />
+            <input required className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setPhone(event.target.value)} placeholder="Phone" value={phone} />
+            <input required className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setUsername(event.target.value)} placeholder="Login username" value={username} />
+            <input className="h-11 rounded-lg border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" autoComplete="new-password" onChange={(event) => setInitialPassword(event.target.value)} placeholder={editingDriver ? "New password (optional)" : "Initial password (8+ characters)"} required={!editingDriver} type="password" value={initialPassword} />
             <FilterDropdown onChange={(value) => setStatus(value as DutyStatus)} options={["Active", "Inactive"]} value={status} />
-            <button className="min-h-11 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white" onClick={submitDriver} type="button">
-              {editingDriver ? "Save Driver" : "Add Driver"}
+            <button disabled={saving} className="min-h-11 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:opacity-60" onClick={() => void submitDriver()} type="button">
+              {saving ? "Saving…" : editingDriver ? "Save Driver" : "Add Driver"}
             </button>
             {editingDriver ? (
               <button className="min-h-11 rounded-lg border border-dairy-line px-4 text-sm font-bold text-dairy-ink" onClick={resetForm} type="button">
@@ -129,6 +181,7 @@ export default function AdminDriversPage() {
                   <h2 className="text-lg font-black">{driver.name}</h2>
                   <p className="mt-1 text-sm font-semibold text-dairy-muted">{driver.status === "Active" ? "Active" : "Idle"}</p>
                   <p className="mt-1 text-sm font-semibold text-dairy-muted">{driver.phone}</p>
+                  <p className="mt-1 text-xs font-semibold text-dairy-muted">Login: {driver.username || "Not configured"}</p>
                 </div>
               </div>
               <StatusBadge status={driver.status} />
@@ -144,7 +197,7 @@ export default function AdminDriversPage() {
                 <Phone aria-hidden="true" size={18} />
                 Call
               </a>
-              <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700" href="/admin/route-management/view">
+              <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700" href="/Routes">
                 <MapPinned aria-hidden="true" size={18} />
                 View Route
               </Link>
@@ -174,16 +227,12 @@ export default function AdminDriversPage() {
             </div>
             <StatusBadge status={viewedDriver.status} />
             <div className="grid gap-2">
-              <p className="font-bold">Assign routes</p>
+              <p className="font-bold">Assigned routes</p>
               {routes.map((route) => {
-                const assigned = viewedDriver.assignedRoutes.includes(route.routeId);
-                return (
-                  <label className="flex items-center justify-between rounded-lg border border-dairy-line p-3" key={route.routeId}>
-                    <span>{route.name}</span>
-                    <input checked={assigned} onChange={() => toggleRoute(viewedDriver.driverId, route.routeId, assigned)} type="checkbox" />
-                  </label>
-                );
+                const assigned = route.driverId === viewedDriver.driverId;
+                return <div className="flex items-center justify-between gap-3 rounded-lg border border-dairy-line p-3" key={route.routeId}><span>{route.name}{assigned ? " · Assigned" : ""}</span><button className="text-sm font-bold text-dairy-green" onClick={() => void toggleRouteAssignment(route.routeId, assigned)} type="button">{assigned ? "Unassign" : "Assign"}</button></div>;
               })}
+              {!routes.length ? <p className="rounded-lg border border-dairy-line p-3 text-dairy-muted">No routes available</p> : null}
             </div>
             <button
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-dairy-line text-sm font-bold text-dairy-ink"
@@ -198,9 +247,7 @@ export default function AdminDriversPage() {
             <button
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-red-200 text-sm font-bold text-red-600"
               onClick={() => {
-                deleteDriverWorkflow(viewedDriver.driverId);
-                setViewedDriverId(null);
-                if (editingDriverId === viewedDriver.driverId) resetForm();
+                void deleteDriver(viewedDriver.driverId);
               }}
               type="button"
             >

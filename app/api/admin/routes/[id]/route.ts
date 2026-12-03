@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/src/infrastructure/database/prisma";
 import { requireAdmin } from "@/src/lib/auth/require-admin";
@@ -6,56 +5,74 @@ import { routeWithStops, serializeRoute } from "@/src/lib/admin/serializers";
 
 type Context = { params: Promise<{ id: string }> };
 
-function parseRouteInput(value: unknown) {
+function parseRouteName(value: unknown): string | null {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
   if (typeof data.name !== "string" || !data.name.trim()) return null;
-  if (typeof data.driverId !== "string" || !data.driverId.trim()) return null;
-  if (!Array.isArray(data.shopIds) || data.shopIds.some((id) => typeof id !== "string")) return null;
-  const shopIds = [...new Set(data.shopIds as string[])];
-  if (!shopIds.length) return null;
-  return { name: data.name.trim(), driverId: data.driverId, shopIds };
+  return data.name.trim();
+}
+
+export async function GET(request: NextRequest, context: Context) {
+  if (!(await requireAdmin(request))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await context.params;
+  try {
+    const route = await prisma.route.findUnique({ where: { id }, include: routeWithStops });
+    if (!route) return NextResponse.json({ error: "Route not found." }, { status: 404 });
+    return NextResponse.json(serializeRoute(route));
+  } catch {
+    return NextResponse.json({ error: "Unable to load route." }, { status: 500 });
+  }
 }
 
 export async function PUT(request: NextRequest, context: Context) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
-  const input = parseRouteInput(await request.json().catch(() => null));
-  if (!input) return NextResponse.json({ error: "Route name, driver, and at least one shop are required." }, { status: 400 });
+  const name = parseRouteName(await request.json().catch(() => null));
+  if (!name) return NextResponse.json({ error: "A valid route name is required." }, { status: 400 });
 
-  const [route, driver, shops] = await Promise.all([
-    prisma.route.findUnique({ where: { id }, select: { id: true } }),
-    prisma.driver.findUnique({ where: { id: input.driverId }, select: { id: true } }),
-    prisma.shop.findMany({ where: { id: { in: input.shopIds } } }),
-  ]);
-  if (!route) return NextResponse.json({ error: "Route not found." }, { status: 404 });
-  if (!driver || shops.length !== input.shopIds.length) return NextResponse.json({ error: "Select an existing driver and shops." }, { status: 400 });
+  try {
+    const route = await prisma.route.findUnique({ where: { id }, select: { id: true, name: true } });
+    if (!route) return NextResponse.json({ error: "Route not found." }, { status: 404 });
 
-  const updated = await prisma.$transaction(async (tx) => {
-    await tx.shop.updateMany({ where: { routeId: id, id: { notIn: input.shopIds } }, data: { routeId: null } });
-    await tx.routeStop.deleteMany({ where: { routeId: id, shopId: { notIn: input.shopIds } } });
-    await tx.routeStop.deleteMany({ where: { shopId: { in: input.shopIds }, routeId: { not: id } } });
-    await tx.shop.updateMany({ where: { id: { in: input.shopIds } }, data: { routeId: id } });
-    await tx.route.update({ where: { id }, data: { name: input.name, driverId: input.driverId } });
-
-    const existingStops = await tx.routeStop.findMany({ where: { routeId: id }, select: { shopId: true } });
-    const existingShopIds = new Set(existingStops.map((stop) => stop.shopId));
-    const missingShops = shops.filter((shop) => !existingShopIds.has(shop.id));
-    const maxSequence = await tx.routeStop.aggregate({ where: { routeId: id }, _max: { sequence: true } });
-    await tx.routeStop.createMany({
-      data: missingShops.map((shop, index) => ({
-        id: `stop-${randomUUID()}`,
-        routeId: id,
-        shopId: shop.id,
-        sequence: (maxSequence._max.sequence ?? 0) + index + 1,
-      })),
+    const duplicate = await prisma.route.findFirst({
+      where: { id: { not: id }, name: { equals: name, mode: "insensitive" } },
+      select: { id: true },
     });
-    return tx.route.findUniqueOrThrow({
+    if (duplicate) return NextResponse.json({ error: "A route with this name already exists." }, { status: 409 });
+
+    const updated = await prisma.route.update({
       where: { id },
+      data: { name },
       include: routeWithStops,
     });
-  });
-  return NextResponse.json(serializeRoute(updated));
+    return NextResponse.json(serializeRoute(updated));
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "A route with this name already exists." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Unable to update route." }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest, context: Context) {
+  if (!(await requireAdmin(request))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await context.params;
+  const payload = await request.json().catch(() => null) as { driverId?: unknown } | null;
+  if (!payload || !(payload.driverId === null || typeof payload.driverId === "string")) {
+    return NextResponse.json({ error: "Choose a valid driver or clear the assignment." }, { status: 400 });
+  }
+  try {
+    const route = await prisma.route.findUnique({ where: { id }, select: { id: true } });
+    if (!route) return NextResponse.json({ error: "Route not found." }, { status: 404 });
+    if (typeof payload.driverId === "string") {
+      const driver = await prisma.driver.findUnique({ where: { id: payload.driverId }, select: { id: true } });
+      if (!driver) return NextResponse.json({ error: "Driver not found." }, { status: 400 });
+    }
+    const updated = await prisma.route.update({ where: { id }, data: { driverId: payload.driverId }, include: routeWithStops });
+    return NextResponse.json(serializeRoute(updated));
+  } catch {
+    return NextResponse.json({ error: "Unable to update route assignment." }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest, context: Context) {
@@ -63,6 +80,12 @@ export async function DELETE(request: NextRequest, context: Context) {
   const { id } = await context.params;
   const route = await prisma.route.findUnique({ where: { id }, select: { id: true } });
   if (!route) return NextResponse.json({ error: "Route not found." }, { status: 404 });
-  await prisma.route.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    const hasHistory = await prisma.deliveryRun.count({ where: { routeId: id } });
+    if (hasHistory) return NextResponse.json({ error: "This route has delivery history and cannot be deleted." }, { status: 409 });
+    await prisma.route.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Unable to delete route." }, { status: 500 });
+  }
 }

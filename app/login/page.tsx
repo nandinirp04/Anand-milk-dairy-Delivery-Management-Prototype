@@ -12,7 +12,7 @@ export default function LoginPage() {
         <p className="small-label mt-3 text-center">Anand Milk Dairy</p>
         <h1 className="mt-2 text-2xl font-bold text-dairy-ink">Sign in</h1>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Link className="flex min-h-28 flex-col justify-between rounded-lg border border-dairy-line p-4 text-dairy-ink hover:border-dairy-green hover:bg-dairy-mint" href="/admin/login/sign-in">
+          <Link className="flex min-h-28 flex-col justify-between rounded-lg border border-dairy-line p-4 text-dairy-ink hover:border-dairy-green hover:bg-dairy-mint" href="/Login">
             <ShieldCheck aria-hidden="true" className="text-dairy-green" size={24} />
             <span className="text-sm font-bold">Admin Login</span>
           </Link>

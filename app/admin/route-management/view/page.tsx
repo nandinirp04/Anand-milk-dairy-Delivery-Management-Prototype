@@ -8,8 +8,6 @@ import { routeId, routeName, routeShopIds, shopId, shopName } from "@/app/compon
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
 import { useShopStore } from "@/app/store/useShopStore";
-import { useOrderStore } from "@/app/store/useOrderStore";
-import { useDeliveryStore } from "@/app/store/useDeliveryStore";
 import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 
 export default function ViewRoutesPage() {
@@ -102,8 +100,6 @@ export default function ViewRoutesPage() {
                           return;
                         }
                         if (selectedRouteId === routeId(route)) setSelectedRouteId("");
-                        ("stops" in route ? route.stops : []).forEach((stopId) => useOrderStore.getState().deleteOrdersByStop(stopId));
-                        useDeliveryStore.getState().deleteDeliveryByRoute(routeId(route));
                         await refreshAdminRouteData();
                       })
                       .catch(() => setLoadError("Could not delete this route. Check the connection and try again."));

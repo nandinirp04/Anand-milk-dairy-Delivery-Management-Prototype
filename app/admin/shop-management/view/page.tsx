@@ -12,6 +12,7 @@ import { refreshAdminRouteData } from "@/src/lib/admin/client-state";
 export default function ViewShopsPage() {
   const [search, setSearch] = useState("");
   const [routeFilter, setRouteFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [shareState, setShareState] = useState<"idle" | "shared" | "error">("idle");
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,6 +41,21 @@ export default function ViewShopsPage() {
     }
   }
 
+  async function deleteShop(id: string) {
+    setLoadError("");
+    try {
+      const response = await fetch(`/api/admin/shops/${encodeURIComponent(id)}`, { method: "DELETE" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setLoadError(result?.error ?? "Unable to delete shop.");
+        return;
+      }
+      await refreshAdminRouteData();
+    } catch {
+      setLoadError("Unable to delete shop. Check your connection and try again.");
+    }
+  }
+
   const filteredShops = useMemo(() => {
     const term = search.trim().toLowerCase();
     return shops.filter((shop) => {
@@ -49,15 +65,16 @@ export default function ViewShopsPage() {
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(term));
       const matchesRoute = routeFilter === "all" || shop.routeId === routeFilter;
-      return matchesSearch && matchesRoute;
+      const matchesStatus = statusFilter === "All" || shop.status === statusFilter;
+      return matchesSearch && matchesRoute && matchesStatus;
     });
-  }, [routeFilter, search, shops, routes]);
+  }, [routeFilter, search, shops, routes, statusFilter]);
 
   return (
     <AdminShell description="Manage shops and route coverage" title="View Shops">
       <div className="grid gap-4">
         {loadError ? <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
-        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_220px_auto_auto]">
+        <section className="grid gap-3 rounded-xl border border-dairy-line bg-white p-4 shadow-sm xl:grid-cols-[1fr_180px_150px_auto_auto]">
           <label className="relative">
             <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-dairy-muted" size={18} />
             <input
@@ -79,6 +96,11 @@ export default function ViewShopsPage() {
               </option>
             ))}
           </select>
+          <select className="min-h-11 rounded-xl border border-dairy-line px-4 text-sm font-bold outline-none focus:border-dairy-green focus:ring-4 focus:ring-dairy-green/10" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="All">All statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
           <div className="flex min-h-11 items-center rounded-xl bg-dairy-wash px-4 text-sm font-black text-dairy-ink">
             Total shops: {loading || loadError ? "—" : filteredShops.length}
           </div>
@@ -86,13 +108,13 @@ export default function ViewShopsPage() {
             {shareState === "shared" ? <Check aria-hidden="true" size={17} /> : <Share2 aria-hidden="true" size={17} />}
             {shareState === "shared" ? "Link Shared" : "Share Shops"}
           </button>
-          {shareState === "error" ? <p className="text-sm font-semibold text-red-600 xl:col-span-4">Could not share the shops link.</p> : null}
+          {shareState === "error" ? <p className="text-sm font-semibold text-red-600 xl:col-span-5">Could not share the shops link.</p> : null}
         </section>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <section className="grid gap-3 md:grid-cols-2">
             {filteredShops.map((shop) => (
-              <ShopManagementCard key={shopId(shop)} shop={shop} />
+              <ShopManagementCard key={shopId(shop)} shop={shop} assignedRoute={routeLabelForShop(shop, routes)} adminActions onDelete={() => void deleteShop(shopId(shop))} />
             ))}
             {loading ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2">Loading shops…</p> : null}
             {!loading && !loadError && !filteredShops.length ? <p className="rounded-xl border border-dashed border-dairy-line p-4 text-sm font-semibold text-dairy-muted md:col-span-2">No shops found in the database.</p> : null}

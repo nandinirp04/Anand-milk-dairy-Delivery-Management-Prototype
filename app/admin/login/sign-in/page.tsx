@@ -26,7 +26,15 @@ export default function AdminLoginSignInPage() {
         setError(result?.error ?? "Sign in failed.");
         return;
       }
-      router.replace("/admin/dashboard");
+      const requestedPath = new URLSearchParams(window.location.search).get("next");
+      let destination = "/Dashboard";
+      if (requestedPath) {
+        const safeUrl = new URL(requestedPath, window.location.origin);
+        if (safeUrl.origin === window.location.origin) {
+          destination = `${safeUrl.pathname}${safeUrl.search}${safeUrl.hash}`;
+        }
+      }
+      router.replace(destination);
     } catch {
       setError("Unable to sign in. Check your connection and try again.");
     } finally {
@@ -40,8 +48,8 @@ export default function AdminLoginSignInPage() {
         <Image alt="Anand Milk Dairy" className="mx-auto mb-4 h-20 w-32 object-contain" height={1024} priority src="/images/anand-milk-dairy-logo.jpeg" width={1536} />
         <h1 className="text-2xl font-bold text-dairy-ink">Admin Sign In</h1>
         <label className="mt-6 block">
-          <span className="text-sm font-semibold text-dairy-ink">Email</span>
-          <input autoComplete="username" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setEmail(event.target.value)} placeholder="admin@example.com" required type="email" value={email} />
+          <span className="text-sm font-semibold text-dairy-ink">Email or Username</span>
+          <input autoComplete="username" className="mt-2 h-11 w-full rounded-md border border-dairy-line px-3 text-sm outline-none focus:border-dairy-green" onChange={(event) => setEmail(event.target.value)} placeholder="Admin email or username" required type="text" value={email} />
         </label>
         <label className="mt-4 block">
           <span className="text-sm font-semibold text-dairy-ink">Password</span>

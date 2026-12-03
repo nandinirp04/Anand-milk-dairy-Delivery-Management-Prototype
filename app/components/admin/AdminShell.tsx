@@ -13,16 +13,16 @@ import {
 import { AppShell } from "@/app/components/layout/AppShell";
 
 export const adminNavItems = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/admin/drivers", label: "Drivers", icon: Users },
-  { href: "/admin/route-management/create", label: "Create Route", icon: CirclePlus },
-  { href: "/admin/route-management/view", label: "View Routes", icon: MapPinned },
-  { href: "/admin/deliveries", label: "Deliveries", icon: PackageCheck },
-  { href: "/admin/history", label: "History", icon: History },
-  { href: "/admin/shop-management/create", label: "Create Shop", icon: Store },
-  { href: "/admin/shop-management/view", label: "View Shops", icon: List },
-  { href: "/admin/notifications", label: "Notifications", icon: Bell },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/Dashboard", label: "Dashboard", icon: BarChart3 },
+  { href: "/Drivers", label: "Drivers", icon: Users },
+  { href: "/Create-Route", label: "Create Route", icon: CirclePlus },
+  { href: "/Routes", label: "View Routes", icon: MapPinned },
+  { href: "/Deliveries", label: "Deliveries", icon: PackageCheck },
+  { href: "/History", label: "History", icon: History },
+  { href: "/Create-Shop", label: "Create Shop", icon: Store },
+  { href: "/Shops", label: "View Shops", icon: List },
+  { href: "/Notifications", label: "Notifications", icon: Bell },
+  { href: "/Settings", label: "Settings", icon: Settings },
 ];
 
 export function AdminShell({

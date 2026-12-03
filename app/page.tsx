@@ -16,7 +16,7 @@ const highlights = [
   {
     icon: Route,
     title: "Route operations",
-    text: "Organize shop schedules and monitor assigned route activities.",
+    text: "Organize routes and shop coverage for daily delivery operations.",
   },
 ];
 
@@ -52,7 +52,7 @@ export default function Home() {
                 <ArrowRight aria-hidden="true" size={18} />
               </Link>
               <Link
-                href="/admin/login/sign-in"
+                href="/Login"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-dairy-line bg-white px-5 text-sm font-bold text-dairy-ink transition hover:border-dairy-green hover:text-dairy-green"
               >
                 Admin Panel

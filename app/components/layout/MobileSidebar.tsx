@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/app/store/useAuthStore";
 import { useDriverStore } from "@/app/store/useDriverStore";
 import { cn } from "@/src/lib/cn";
+import { isAdminNavigationPath } from "@/src/lib/navigation/admin-routes";
 
 type NavItem = {
   href: string;
@@ -32,7 +33,7 @@ export function MobileSidebar({
   const driverId = useAuthStore((state) => state.driverId);
   const drivers = useDriverStore((state) => state.drivers);
   const driver = drivers.find((item) => item.driverId === driverId);
-  const isAdmin = pathname.startsWith("/admin");
+  const isAdmin = isAdminNavigationPath(pathname);
   const profileTitle = isAdmin ? "Admin Profile" : "Driver Profile";
   const profileName = isAdmin ? "Admin" : driver?.name ?? "Driver";
   const profileMeta = isAdmin ? "Anand Milk Dairy" : driver?.phone ?? "Driver Panel";

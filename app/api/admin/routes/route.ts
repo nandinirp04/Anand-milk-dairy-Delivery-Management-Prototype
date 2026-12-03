@@ -33,12 +33,21 @@ export async function POST(request: NextRequest) {
   if (!name) return NextResponse.json({ error: "Route name is required." }, { status: 400 });
 
   try {
+    const duplicate = await prisma.route.findFirst({
+      where: { name: { equals: name, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (duplicate) return NextResponse.json({ error: "A route with this name already exists." }, { status: 409 });
+
     const created = await prisma.route.create({
       data: { id: `route-${randomUUID()}`, name },
       include: routeWithStops,
     });
     return NextResponse.json(serializeRoute(created), { status: 201 });
-  } catch {
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "A route with this name already exists." }, { status: 409 });
+    }
     return NextResponse.json({ error: "Unable to create route." }, { status: 500 });
   }
 }

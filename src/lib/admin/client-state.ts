@@ -8,6 +8,27 @@ import type { DeliveryRoute, DeliveryStop, Driver, Shop } from "@/src/domain/typ
 type RouteResponse = DeliveryRoute & { stopsDetail: DeliveryStop[] };
 type DriverOption = { id: string; name: string };
 
+export async function refreshAdminRoutes() {
+  const response = await fetch("/api/admin/routes", { cache: "no-store" });
+  if (!response.ok) throw new Error("Unable to load saved route data.");
+
+  const routeData = await response.json() as RouteResponse[];
+  const routes: DeliveryRoute[] = routeData.map((route) => ({
+    routeId: route.routeId,
+    name: route.name,
+    driverId: route.driverId,
+    shops: route.shops,
+    stops: route.stops,
+    status: route.status,
+    progress: route.progress,
+    totalDistanceKm: route.totalDistanceKm,
+    nextStopId: route.nextStopId,
+  }));
+  const stops = routeData.flatMap((route) => route.stopsDetail);
+  useRouteStore.setState({ routes, stops });
+  return routes;
+}
+
 export async function refreshAdminRouteData() {
   useRouteStore.setState({ routes: [], stops: [] });
   useShopStore.setState({ shops: [] });

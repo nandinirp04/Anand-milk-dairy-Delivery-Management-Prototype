@@ -44,8 +44,11 @@ export type CreateShopPayload = {
   ownerName: string;
   address: string;
   phone: string;
-  routeId: string;
+  routeId?: string;
   googleMapUrl: string;
+  latitude: string;
+  longitude: string;
+  status: "Active" | "Inactive";
 };
 
 export type CreateRoutePayload = {

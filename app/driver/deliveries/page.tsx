@@ -1,173 +1,83 @@
 "use client";
 
-import { Check, MapPinned, Phone, Play, Square, XCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, MapPinned, Phone, Play, SkipForward } from "lucide-react";
 import { DriverShell } from "@/app/components/driver/DriverShell";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { StatusBadge } from "@/app/components/ui/StatusBadge";
-import { useAuthStore } from "@/app/store/useAuthStore";
-import { useDriverStore } from "@/app/store/useDriverStore";
-import { useHistoryStore } from "@/app/store/useHistoryStore";
 import { useRouteStore } from "@/app/store/useRouteStore";
-import { useOrderStore } from "@/app/store/useOrderStore";
-import { useShopStore } from "@/app/store/useShopStore";
-import { getCurrentStop, getDriverRoutes, getRouteStops } from "@/src/lib/selectors";
-import { completeDelivery, finishRouteSession, startRouteSession } from "@/src/lib/workflows/delivery-workflow";
-import type { Shop } from "@/src/domain/types";
+import type { DeliveryRoute } from "@/src/domain/types";
 
-function isUrl(value?: string) {
-  return Boolean(value?.startsWith("http://") || value?.startsWith("https://"));
+type RunStop = { deliveryStopId: string; routeStopId: string; shopId: string; sequence: number; status: string; shop: { name: string; phone: string; address: string; googleMapUrl: string | null; mapUrl: string | null } };
+type Run = { deliveryId: string; routeId: string; routeName: string; status: string; completedStops: number; totalStops: number; progress: number; stops: RunStop[] };
+
+function badgeStatus(status: string) {
+  const normalized = status.toUpperCase();
+  if (normalized === "DELIVERED") return "Delivered" as const;
+  if (normalized === "SKIPPED" || normalized === "FAILED" || normalized === "CANCELLED") return "Cancelled" as const;
+  if (normalized === "COMPLETED") return "Completed" as const;
+  if (normalized === "IN_PROGRESS") return "InProgress" as const;
+  if (normalized === "ACTIVE") return "Active" as const;
+  if (normalized === "INACTIVE") return "Inactive" as const;
+  return "Pending" as const;
 }
 
-function shopAddressLabel(shop?: Shop) {
-  if (!shop) return "Address unavailable";
-  if (shop.address && !isUrl(shop.address)) return shop.address;
-  return isUrl(shop.location) ? "Address unavailable" : shop.location;
-}
-
-function shopMapUrl(shop?: Shop) {
-  if (!shop) return "#";
-  if (shop.googleMapUrl && isUrl(shop.googleMapUrl)) return shop.googleMapUrl;
-  if (isUrl(shop.location)) return shop.location;
-  if (isUrl(shop.address)) return shop.address;
-  const query = shop.address || shop.location || shop.name || `${shop.lat},${shop.lng}`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+function mapsUrl(stop: RunStop) {
+  const direct = stop.shop.googleMapUrl || stop.shop.mapUrl;
+  if (direct?.startsWith("https://")) return direct;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.shop.address || stop.shop.name)}`;
 }
 
 export default function DriverDeliveriesPage() {
-  const authDriverId = useAuthStore((state) => state.driverId);
-  const drivers = useDriverStore((state) => state.drivers);
   const routes = useRouteStore((state) => state.routes);
-  const stops = useRouteStore((state) => state.stops);
-  const sessions = useHistoryStore((state) => state.sessions);
-  const shops = useShopStore((state) => state.shops);
-  const orders = useOrderStore((state) => state.orders);
-  const driver = drivers.find((item) => item.driverId === authDriverId) ?? drivers[0];
-  const assignedRoutes = driver ? getDriverRoutes(routes, driver.driverId) : [];
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState("");
+  const [error, setError] = useState("");
+
+  const loadRuns = useCallback(async () => {
+    const response = await fetch("/api/driver/runs", { cache: "no-store" });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.error ?? "Unable to load delivery runs.");
+    setRuns(result as Run[]);
+  }, []);
+
+  useEffect(() => {
+    void loadRuns().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load delivery runs.")).finally(() => setLoading(false));
+  }, [loadRuns]);
+
+  async function perform(key: string, url: string, method: string, body?: unknown) {
+    setSaving(key); setError("");
+    try {
+      const response = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error ?? "Unable to save delivery progress.");
+      await loadRuns();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save delivery progress.");
+    } finally { setSaving(""); }
+  }
 
   return (
     <DriverShell description="Complete stops and update progress" title="Delivery Flow">
+      {error ? <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p> : null}
       <section className="grid gap-5">
-        {assignedRoutes.map((route) => {
-          const currentStop = getCurrentStop(stops, route.routeId);
-          const routeStops = getRouteStops(stops, route.routeId);
-          const shop = currentStop ? shops.find((item) => item.shopId === currentStop.shopId) : undefined;
-          const stopOrders = currentStop ? orders.filter((order) => order.stopId === currentStop.stopId) : [];
-          const mapsUrl = shopMapUrl(shop);
-          const completedStops = routeStops.filter((stop) => stop.status === "Delivered" || stop.status === "Cancelled").length;
-          const allStopsDone = routeStops.length > 0 && completedStops === routeStops.length;
-          const routeStarted = sessions.some((session) => session.routeId === route.routeId && session.driverId === route.driverId && session.status === "Active");
-          const canStartRoute = !routeStarted;
-          const canFinishRoute = routeStarted && allStopsDone;
-          return (
-            <article className="panel p-5" key={route.routeId}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">{route.name}</h2>
-                  <p className="mt-1 text-sm text-dairy-muted">{route.progress}% completed</p>
-                </div>
-                <StatusBadge status={route.status} />
-              </div>
-              <div className="mt-4">
-                <ProgressBar value={route.progress} />
-              </div>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!canStartRoute}
-                  onClick={() => {
-                    if (!canStartRoute) return;
-                    startRouteSession(route.routeId);
-                  }}
-                  type="button"
-                >
-                  <Play aria-hidden="true" size={17} />
-                  Start Route
-                </button>
-                <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dairy-line bg-white px-4 text-sm font-bold text-dairy-ink disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!canFinishRoute}
-                  onClick={() => {
-                    if (!canFinishRoute) return;
-                    finishRouteSession(route.routeId);
-                  }}
-                  type="button"
-                >
-                  <Square aria-hidden="true" size={17} />
-                  Finish Route
-                </button>
-              </div>
-              {!routeStarted && currentStop ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-700">Start route to unlock delivery actions.</p> : null}
-
-              {currentStop ? (
-                <div className="mt-5 rounded-lg border border-dairy-line bg-dairy-wash p-4">
-                  <p className="small-label">Current stop</p>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="mt-1 text-xl font-bold">{shop?.name ?? currentStop.shopId}</h3>
-                      <p className="mt-1 text-sm text-dairy-muted">{shopAddressLabel(shop)}{shop?.phone ? ` - ${shop.phone}` : ""}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {shop?.phone ? (
-                        <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line bg-white px-3 text-sm font-bold text-dairy-ink" href={`tel:${shop.phone.replace(/\s/g, "")}`}>
-                          <Phone aria-hidden="true" size={16} />
-                          Call
-                        </a>
-                      ) : null}
-                      <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line bg-white px-3 text-sm font-bold text-dairy-ink" href={mapsUrl} rel="noreferrer" target="_blank">
-                        <MapPinned aria-hidden="true" size={16} />
-                        Navigate
-                      </a>
-                    </div>
-                  </div>
-                  <div className="mt-4 grid gap-2">
-                    {stopOrders.map((order) => (
-                      <div className="rounded-lg bg-white p-3" key={order.orderId}>
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="text-sm font-bold">{order.orderId}</p>
-                          <StatusBadge status={order.status} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-dairy-green px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={!routeStarted}
-                      onClick={() => {
-                        completeDelivery(currentStop.stopId, "Delivered");
-                      }}
-                      type="button"
-                    >
-                      <Check aria-hidden="true" size={17} />
-                      Mark Delivered
-                    </button>
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dairy-line bg-white px-4 text-sm font-bold text-dairy-ink disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={!routeStarted}
-                      onClick={() => {
-                        if (!routeStarted) return;
-                        completeDelivery(currentStop.stopId, "Cancelled");
-                      }}
-                      type="button"
-                    >
-                      <XCircle aria-hidden="true" size={17} />
-                      Cancel Delivery
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="mt-5 grid gap-2">
-                {routeStops.map((stop) => (
-                  <div className="flex items-center justify-between rounded-lg border border-dairy-line p-3" key={stop.stopId}>
-                    <span className="text-sm font-semibold">{shops.find((shop) => shop.shopId === stop.shopId)?.name ?? stop.shopId}</span>
-                    <StatusBadge status={stop.status} />
-                  </div>
-                ))}
-              </div>
-            </article>
-          );
+        {routes.map((route: DeliveryRoute) => {
+          const activeRun = runs.find((run) => run.routeId === route.routeId && ["PENDING", "IN_PROGRESS"].includes(run.status.toUpperCase()));
+          return <article className="panel p-5" key={route.routeId}>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{route.name}</h2><p className="mt-1 text-sm text-dairy-muted">{activeRun ? `${activeRun.completedStops} of ${activeRun.totalStops} stops delivered` : "Assigned route"}</p></div><StatusBadge status={badgeStatus(activeRun?.status ?? route.status)} /></div>
+            {activeRun ? <div className="mt-4"><ProgressBar value={activeRun.progress} /></div> : null}
+            {!activeRun ? <button className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white disabled:opacity-50" disabled={Boolean(saving) || loading} onClick={() => void perform(route.routeId, "/api/driver/runs", "POST", { routeId: route.routeId })} type="button"><Play size={17} />Start Route</button> : null}
+            {activeRun ? <div className="mt-4 grid gap-3">{activeRun.stops.map((stop) => <div className="rounded-lg border border-dairy-line p-4" key={stop.deliveryStopId}>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase text-dairy-muted">Stop {stop.sequence}</p><h3 className="mt-1 text-lg font-bold">{stop.shop.name}</h3><p className="mt-1 text-sm text-dairy-muted">{stop.shop.address}{stop.shop.phone ? ` · ${stop.shop.phone}` : ""}</p></div><StatusBadge status={badgeStatus(stop.status)} /></div>
+              <div className="mt-3 flex flex-wrap gap-2">{stop.shop.phone ? <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-bold" href={`tel:${stop.shop.phone.replace(/\s/g, "")}`}><Phone size={16} />Call</a> : null}<a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-bold" href={mapsUrl(stop)} rel="noreferrer" target="_blank"><MapPinned size={16} />Navigate</a>
+              {stop.status.toUpperCase() === "PENDING" ? <><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-dairy-green px-3 text-sm font-bold text-white disabled:opacity-50" disabled={Boolean(saving)} onClick={() => void perform(stop.deliveryStopId, `/api/driver/runs/${encodeURIComponent(activeRun.deliveryId)}/stops/${encodeURIComponent(stop.deliveryStopId)}`, "PATCH", { status: "DELIVERED" })} type="button"><Check size={16} />Mark Delivered</button><button className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dairy-line px-3 text-sm font-bold disabled:opacity-50" disabled={Boolean(saving)} onClick={() => void perform(stop.deliveryStopId, `/api/driver/runs/${encodeURIComponent(activeRun.deliveryId)}/stops/${encodeURIComponent(stop.deliveryStopId)}`, "PATCH", { status: "SKIPPED" })} type="button"><SkipForward size={16} />Skip Stop</button></> : null}</div>
+            </div>)}</div> : null}
+          </article>;
         })}
+        {loading ? <p className="panel p-4 text-sm font-semibold text-dairy-muted">Loading delivery runs…</p> : null}
+        {!loading && !routes.length ? <p className="panel p-4 text-sm font-semibold text-dairy-muted">No routes are assigned to this driver.</p> : null}
+        {!loading && routes.length > 0 && routes.every((route) => !runs.some((run) => run.routeId === route.routeId && ["PENDING", "IN_PROGRESS"].includes(run.status.toUpperCase()))) ? <p className="text-sm font-semibold text-dairy-muted">Completed runs: {runs.filter((run) => run.status.toUpperCase() === "COMPLETED").length}</p> : null}
       </section>
     </DriverShell>
   );
